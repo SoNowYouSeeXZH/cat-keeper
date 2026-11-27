@@ -1,0 +1,59 @@
+// 屏幕正中的弹窗。tab 页底部是原生的 tabBar，页面里的元素盖不住它，
+// 所以不用从底部弹出的样式，免得弹窗贴着 tabBar
+.profile-sheet {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &__mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--mask-color);
+  }
+
+  // relative 让弹窗盖在遮罩上面（后出现的定位元素层级更高）
+  &__dialog {
+    position: relative;
+    width: 600rpx;
+    padding: 48rpx 40rpx 16rpx;
+    background: var(--bg-card);
+    border-radius: var(--card-radius);
+
+    // 按钮的公共样式左右留了页面边距，弹窗里不需要
+    button.btn {
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
+
+  &__title {
+    font-size: 34rpx;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  &__desc {
+    margin-top: 16rpx;
+    font-size: 26rpx;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  &__input {
+    height: 96rpx;
+    margin-top: 40rpx;
+    padding: 0 28rpx;
+    border-radius: 24rpx;
+    background: var(--bg-muted);
+    font-size: 32rpx;
+  }
+}

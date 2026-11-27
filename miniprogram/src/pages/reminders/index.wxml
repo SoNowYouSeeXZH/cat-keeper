@@ -1,0 +1,47 @@
+<view class="page-reminders">
+  <!-- 按状态切换 -->
+  <view class="chips page-reminders__tabs">
+    <view
+      wx:for="{{statusTabs}}"
+      wx:key="value"
+      class="chip {{status === item.value ? 'chip--active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="__onStatusTap"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 多只猫时按猫筛选 -->
+  <scroll-view wx:if="{{petFilters.length > 0}}" scroll-x class="page-reminders__pets">
+    <view class="page-reminders__pets-track">
+      <view
+        wx:for="{{petFilters}}"
+        wx:key="id"
+        class="chip page-reminders__pet {{petId === item.id ? 'chip--active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="__onPetTap"
+      >{{item.name}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loaded && items.length === 0}}" class="empty-state">
+    <image class="empty-state__img" src="/assets/emoji/check.png" />
+    <view class="empty-state__desc">{{status === 'pending' ? '没有待办的提醒' : status === 'done' ? '还没有完成过提醒' : '没有取消过的提醒'}}</view>
+  </view>
+
+  <view wx:if="{{items.length > 0}}" class="card">
+    <view wx:for="{{items}}" wx:key="id" class="page-reminders__row" data-id="{{item.id}}" bindtap="__onItemTap">
+      <view class="date-block date-block--{{item.state}}">
+        <text class="date-block__month">{{item.month}}</text>
+        <text class="date-block__day">{{item.day}}</text>
+      </view>
+      <view class="page-reminders__row-body">
+        <view class="page-reminders__row-title">{{item.title}}</view>
+        <view class="muted">{{item.petName}} · {{item.dueText}}</view>
+      </view>
+      <!-- 只有能点的行才显示箭头：待办的可以操作，已完成的能打开当时记的记录 -->
+      <text wx:if="{{item.status === 'pending' || item.doneRecordId}}" class="cell__arrow">›</text>
+    </view>
+  </view>
+
+  <view class="fab" bindtap="__onAdd">+ 新建提醒</view>
+</view>

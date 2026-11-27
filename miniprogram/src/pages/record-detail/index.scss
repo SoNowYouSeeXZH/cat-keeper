@@ -1,0 +1,43 @@
+.page-record-detail {
+  padding-bottom: 48rpx;
+
+  // 顶部大卡：内容居中
+  &__hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 48rpx;
+    padding-bottom: 40rpx;
+    text-align: center;
+  }
+
+  &__title {
+    margin: 24rpx 0 12rpx;
+    font-size: 40rpx;
+    font-weight: 700;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+  }
+
+  // 备注可能有换行，保留用户输入的换行
+  &__note {
+    white-space: pre-wrap;
+  }
+
+  // 照片：每行 3 张，用 calc 算宽度，两个间隙各 16rpx
+  &__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+  }
+
+  &__photo {
+    width: calc((100% - 32rpx) / 3);
+    height: 200rpx;
+    border-radius: 20rpx;
+  }
+}

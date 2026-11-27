@@ -1,0 +1,23 @@
+<view class="page-messages">
+  <view wx:if="{{loaded && items.length === 0}}" class="empty-state">
+    <image class="empty-state__img" src="/assets/emoji/paw-prints.png" />
+    <view class="empty-state__title">还没有消息</view>
+    <view class="empty-state__desc">提醒到期、家人记了一笔，都会在这里告诉你</view>
+  </view>
+
+  <view wx:if="{{items.length > 0}}" class="card">
+    <view wx:for="{{items}}" wx:key="id" class="page-messages__row" data-id="{{item.id}}" bindtap="__onItemTap">
+      <view class="type-icon type-icon--{{item.type}}">
+        <image class="type-icon__img" src="{{item.icon}}" />
+      </view>
+      <view class="page-messages__body">
+        <view class="page-messages__content {{item.unread ? 'page-messages__content--unread' : ''}}">{{item.content}}</view>
+        <view class="muted">{{item.timeText}}</view>
+      </view>
+      <view wx:if="{{item.unread}}" class="page-messages__dot" />
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="muted page-messages__more">加载中…</view>
+  <view wx:elif="{{finished && items.length > 0}}" class="muted page-messages__more">没有更多了</view>
+</view>

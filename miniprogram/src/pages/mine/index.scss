@@ -1,0 +1,70 @@
+.page-mine {
+  padding-bottom: 48rpx;
+
+  &__family {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16rpx;
+    padding-bottom: 24rpx;
+    border-bottom: 1rpx solid var(--border-color);
+  }
+
+  &__family-info {
+    min-width: 0;
+  }
+
+  &__family-name {
+    font-size: 36rpx;
+    font-weight: 700;
+  }
+
+  // 家庭名后面的「修改」：和名字隔开一点
+  &__rename {
+    margin-left: 16rpx;
+  }
+
+  // 卡片里按钮上面的说明文字
+  &__hint {
+    padding-top: 16rpx;
+  }
+
+  // 成员首字圆圈叠在一起（每个往左挪一点，白边把它们隔开）
+  &__faces {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  &__face {
+    width: 64rpx;
+    height: 64rpx;
+    margin-left: -16rpx;
+    border: 4rpx solid var(--bg-card);
+    font-size: 26rpx;
+  }
+
+  &__member-avatar {
+    width: 64rpx;
+    height: 64rpx;
+    margin-right: 20rpx;
+    font-size: 26rpx;
+  }
+
+  &__member-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // 卡片里的通栏按钮：上面留一点距离
+  &__invite {
+    margin-top: 32rpx !important;
+  }
+
+  &__center {
+    text-align: center;
+  }
+
+  &__about {
+    padding: 24rpx 0;
+  }
+}

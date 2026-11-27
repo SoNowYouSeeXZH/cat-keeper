@@ -1,0 +1,16 @@
+# 本地配置和密钥不进仓库（.env 里可能有数据库密码，*.key 是小程序上传密钥）
+.env
+*.key
+private-keys/
+
+# 依赖和构建产物，都可以重新生成
+node_modules/
+miniprogram_npm/
+server/bin/
+miniprogram/.test-dist/
+
+# 微信开发者工具的个人配置（每个人的本地设置不同）
+project.private.config.json
+
+# 系统文件
+.DS_Store

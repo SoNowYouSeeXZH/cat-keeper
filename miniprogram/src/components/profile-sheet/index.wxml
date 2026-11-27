@@ -1,0 +1,21 @@
+<view wx:if="{{show}}" class="profile-sheet" catchtouchmove="__onTouchMove">
+  <!-- 点弹窗外面的遮罩等于取消 -->
+  <view class="profile-sheet__mask" bindtap="__onCancel" />
+  <view class="profile-sheet__dialog">
+    <view class="profile-sheet__title">{{title}}</view>
+    <view wx:if="{{desc}}" class="muted profile-sheet__desc">{{desc}}</view>
+    <!-- 输入框放在 form 里，点「保存」（form-type="submit"）时由 __onSubmit 一次取出输入的值 -->
+    <form bindsubmit="__onSubmit">
+      <input
+        class="profile-sheet__input"
+        name="name"
+        type="nickname"
+        value="{{name}}"
+        placeholder="比如：爸爸、妈妈，或者用微信昵称"
+        maxlength="16"
+      />
+      <button class="btn btn--primary" form-type="submit">保存</button>
+    </form>
+    <button class="btn btn--plain" bindtap="__onCancel">{{cancelText}}</button>
+  </view>
+</view>

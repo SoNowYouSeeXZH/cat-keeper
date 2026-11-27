@@ -1,0 +1,149 @@
+<view class="page-home">
+  <!-- 还没有猫：整页空状态 -->
+  <block wx:if="{{loaded && pets.length === 0}}">
+    <view class="page-title">{{greetingText}}</view>
+    <view class="empty-state">
+      <image class="empty-state__img" src="/assets/emoji/cat-face.png" />
+      <view class="empty-state__title">欢迎来到喵管家</view>
+      <view class="empty-state__desc">记下疫苗、驱虫、体检和体重，到时间会提醒你。家里人也可以一起记。</view>
+    </view>
+    <button class="btn btn--primary" bindtap="__onAddPet">添加第一只猫</button>
+  </block>
+
+  <block wx:elif="{{loaded && current}}">
+    <view class="page-title">{{greetingText}}</view>
+    <view class="page-subtitle">{{summaryText}}</view>
+
+    <!-- 今天要做：今天到期和已经逾期的提醒（全家所有猫的）。点一行弹操作菜单，点「去完成」直接记一笔 -->
+    <view wx:if="{{todayItems.length > 0}}" class="card page-home__today">
+      <view class="card__title page-home__today-title">今天要做</view>
+      <view wx:for="{{todayItems}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onTodayTap">
+        <view class="type-icon type-icon--{{item.type}}">
+          <image class="type-icon__img" src="{{item.icon}}" />
+        </view>
+        <view class="page-home__row-body">
+          <view class="page-home__row-title">{{item.petName}} · {{item.title}}</view>
+          <view class="page-home__today-due {{item.state === 'overdue' ? 'page-home__today-due--overdue' : ''}}">{{item.dueText}}</view>
+        </view>
+        <!-- catchtap：点按钮时不要再触发外层这一行的 bindtap -->
+        <view class="page-home__today-btn" data-id="{{item.id}}" catchtap="__onTodayDone">去完成</view>
+      </view>
+    </view>
+
+    <!-- 猫咪切换：点别的猫切换，点当前的猫打开档案 -->
+    <scroll-view scroll-x class="page-home__pets">
+      <view class="page-home__pets-track">
+        <view
+          wx:for="{{pets}}"
+          wx:key="id"
+          class="page-home__pet"
+          data-id="{{item.id}}"
+          bindtap="__onPetTap"
+        >
+          <view class="avatar {{item.id === current.id ? 'avatar--active' : ''}}">
+            <image wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" class="avatar__img" />
+            <image wx:else src="/assets/emoji/cat-face.png" class="avatar__img--default" />
+          </view>
+          <text class="page-home__pet-name {{item.id === current.id ? '' : 'muted'}}">{{item.name}}</text>
+        </view>
+        <view class="page-home__pet" bindtap="__onAddPet">
+          <view class="avatar page-home__add">+</view>
+          <text class="page-home__pet-name muted">添加</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 当前这只猫的主卡 -->
+    <view class="card" bindtap="__onOpenPet">
+      <view class="page-home__hero">
+        <view class="avatar avatar--md">
+          <image wx:if="{{current.avatar}}" src="{{current.avatar}}" mode="aspectFill" class="avatar__img" />
+          <image wx:else src="/assets/emoji/cat-face.png" class="avatar__img--default" />
+        </view>
+        <view class="page-home__hero-info">
+          <view class="page-home__hero-name">{{current.name}}</view>
+          <view class="muted">{{current.subtitle}}</view>
+        </view>
+        <text class="cell__arrow">›</text>
+      </view>
+      <view class="stats">
+        <view class="stat">
+          <view class="stat__value">{{current.weightText}}</view>
+          <view class="stat__label">最近体重</view>
+        </view>
+        <view class="stat">
+          <view class="stat__value">{{current.ageText}}</view>
+          <view class="stat__label">年龄</view>
+        </view>
+        <view class="stat">
+          <view class="stat__value">{{current.neuteredText}}</view>
+          <view class="stat__label">绝育</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 快捷记录 -->
+    <view class="card">
+      <view class="card__title">快捷记录</view>
+      <view class="page-home__quick">
+        <view wx:for="{{quickTypes}}" wx:key="value" class="page-home__quick-item" data-type="{{item.value}}" bindtap="__onQuickAdd">
+          <view class="type-icon type-icon--square type-icon--{{item.value}}">
+            <image class="type-icon__img" src="{{item.icon}}" />
+          </view>
+          <text class="page-home__quick-label">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 待办提醒 -->
+    <view class="card">
+      <view class="card__title">
+        <text>待办提醒</text>
+        <view>
+          <text class="card__link" bindtap="__onAddReminder">+ 新建</text>
+          <text class="card__link page-home__link" bindtap="__onViewAllReminders">全部 ›</text>
+        </view>
+      </view>
+      <view wx:if="{{reminders.length === 0}}" class="empty">{{todayItems.length > 0 ? '30 天内没有别的事了' : '30 天内没有要做的事 🎉'}}</view>
+      <view wx:for="{{reminders}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onReminderTap">
+        <view class="date-block date-block--{{item.state}}">
+          <text class="date-block__month">{{item.month}}</text>
+          <text class="date-block__day">{{item.day}}</text>
+        </view>
+        <view class="page-home__row-body">
+          <view class="page-home__row-title">{{item.title}}</view>
+          <view class="muted">{{item.petName}} · {{item.dueText}}</view>
+        </view>
+        <text class="cell__arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 最近记录 -->
+    <view class="card">
+      <view class="card__title">
+        <text>最近记录</text>
+        <text class="card__link" bindtap="__onViewAllRecords">全部 ›</text>
+      </view>
+      <view wx:if="{{recent.length === 0}}" class="empty">还没有记录，从上面的快捷记录开始吧</view>
+      <view wx:for="{{recent}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onRecentTap">
+        <view class="type-icon type-icon--{{item.type}}">
+          <image class="type-icon__img" src="{{item.icon}}" />
+        </view>
+        <view class="page-home__row-body">
+          <view class="page-home__row-title">{{item.title}}</view>
+        </view>
+        <text class="muted">{{item.dateText}}</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- 第一次登录时请用户设置称呼，可以直接用微信昵称。只问一次，点「以后再说」也不再出现 -->
+  <profile-sheet
+    show="{{profilePrompt}}"
+    title="欢迎来到喵管家"
+    desc="设置一个称呼，家人在成员列表和动态里就能认出你"
+    cancel-text="以后再说"
+    bind:save="__onProfileSave"
+    bind:cancel="__onProfileSkip"
+  />
+</view>

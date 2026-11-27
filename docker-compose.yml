@@ -1,0 +1,32 @@
+# 本地开发用的 MySQL。生产环境用微信云托管自带的 MySQL 8.0，不用这个文件。
+# 启动：docker compose up -d    停止：docker compose down（加 -v 会连数据一起删掉）
+services:
+  mysql:
+    # 和云托管保持同一个大版本，避免本地能跑、线上语法不支持
+    image: mysql:8.0
+    container_name: cat-keeper-mysql
+    environment:
+      # 只用于本机开发；端口只绑定 127.0.0.1，局域网里的其他机器连不上
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-catkeeper-dev}
+      TZ: UTC
+    command:
+      # utf8mb4 才能存 emoji 和生僻字
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # 数据库本身也用 UTC，和 Go 服务的约定一致
+      - --default-time-zone=+00:00
+    ports:
+      # 用 3307 而不是 3306，避免和本机可能装过的 MySQL 冲突
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 能 ping 通才算启动完成，Go 服务和测试都要等它就绪
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  # 命名卷：容器删了数据还在，下次启动接着用
+  mysql-data:

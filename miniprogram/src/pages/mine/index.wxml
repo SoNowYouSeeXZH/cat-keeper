@@ -1,0 +1,112 @@
+<view class="page-mine" wx:if="{{loaded}}">
+  <view class="page-title">我的</view>
+
+  <!-- 家庭卡：家庭名 + 成员首字圆圈，下面是成员列表和邀请按钮。主人点家庭名可以改 -->
+  <view class="card">
+    <view class="page-mine__family">
+      <view class="page-mine__family-info" bindtap="__onRenameHousehold">
+        <view class="page-mine__family-name">
+          <text>{{householdName}}</text>
+          <text wx:if="{{isOwner}}" class="card__link page-mine__rename">修改</text>
+        </view>
+        <view class="muted">{{members.length}} 位家人一起照顾猫咪</view>
+      </view>
+      <view class="page-mine__faces">
+        <view wx:for="{{members}}" wx:key="userId" class="avatar page-mine__face">{{item.initial}}</view>
+      </view>
+    </view>
+
+    <view
+      wx:for="{{members}}"
+      wx:key="userId"
+      class="cell"
+      data-id="{{item.userId}}"
+      bindtap="__onMemberTap"
+    >
+      <view class="avatar page-mine__member-avatar">{{item.initial}}</view>
+      <view class="page-mine__member-name">
+        <text>{{item.name}}</text>
+        <text wx:if="{{item.isMe}}" class="muted">（我）</text>
+      </view>
+      <text class="tag tag--muted">{{item.roleText}}</text>
+      <text wx:if="{{item.action === 'remove'}}" class="cell__arrow">移出 ›</text>
+      <text wx:if="{{item.action === 'leave'}}" class="cell__arrow">退出 ›</text>
+    </view>
+
+    <block wx:if="{{isOwner}}">
+      <button class="btn btn--primary page-mine__invite" open-type="share">邀请家人</button>
+      <view class="muted page-mine__center">邀请卡片 48 小时内有效，只能用一次</view>
+    </block>
+  </view>
+
+  <view class="card card--cells">
+    <!-- 站内消息：提醒到期、家人记了一笔等，都在这里 -->
+    <view class="cell" bindtap="__onOpenMessages">
+      <text class="cell__label">消息</text>
+      <view class="cell__value">
+        <text wx:if="{{unread > 0}}" class="tag tag--danger">{{unread}} 条未读</text>
+        <text wx:else class="muted">没有新消息</text>
+      </view>
+      <text class="cell__arrow">›</text>
+    </view>
+    <view class="cell" bindtap="__onEditName">
+      <text class="cell__label">我的称呼</text>
+      <text class="cell__value {{myName ? '' : 'placeholder'}}">{{myName || '设置一下，家人更好认'}}</text>
+      <text class="cell__arrow">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{archivedPets.length > 0}}" class="card">
+    <view class="card__title">已归档的猫</view>
+    <view wx:for="{{archivedPets}}" wx:key="id" class="cell" data-id="{{item.id}}" bindtap="__onArchivedTap">
+      <text class="cell__label">{{item.name}}</text>
+      <text class="cell__value muted">查看档案</text>
+      <text class="cell__arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 提醒推送额度：微信的一次性订阅每允许一次只能推送一条 -->
+  <view wx:if="{{credit}}" class="card">
+    <view class="card__title">提醒推送</view>
+    <view class="cell">
+      <text class="cell__label">还能推送</text>
+      <text class="cell__value">{{credit.remaining}} 次</text>
+    </view>
+    <view class="muted page-mine__hint">微信规定每次允许只能推送一条提醒。多存几次，到期提醒才不会漏发（最多存 {{credit.max}} 次）。</view>
+    <button class="btn btn--plain" disabled="{{credit.remaining >= credit.max}}" bindtap="__onAddCredit">存一次推送</button>
+  </view>
+
+  <view wx:if="{{devMode}}" class="card">
+    <view class="card__title">开发模式</view>
+    <view wx:if="{{devMockUser}}" class="cell" bindtap="__onSwitchDevUser">
+      <text class="cell__label">模拟用户</text>
+      <text class="cell__value">{{devOpenId}}</text>
+      <text class="cell__arrow">›</text>
+    </view>
+    <view wx:if="{{isOwner}}" class="cell" bindtap="__onDevCreateInvite">
+      <text class="cell__label">生成邀请码</text>
+      <text class="cell__value muted">复制到剪贴板</text>
+      <text class="cell__arrow">›</text>
+    </view>
+    <view class="cell" bindtap="__onDevOpenInvite">
+      <text class="cell__label">输入邀请码</text>
+      <text class="cell__value muted">模拟点开邀请卡片</text>
+      <text class="cell__arrow">›</text>
+    </view>
+  </view>
+
+  <button class="btn btn--danger" bindtap="__onDeleteAccount">注销账号</button>
+
+  <view class="muted page-mine__center page-mine__about">
+    <view>喵管家 · 数据只在你的家庭内可见</view>
+    <view>图标：Tabler Icons、Microsoft Fluent Emoji</view>
+  </view>
+
+  <profile-sheet
+    show="{{nameSheet}}"
+    name="{{myName}}"
+    desc="家人在成员列表和动态里会看到这个称呼"
+    bind:save="__onNameSave"
+    bind:cancel="__onNameCancel"
+  />
+</view>

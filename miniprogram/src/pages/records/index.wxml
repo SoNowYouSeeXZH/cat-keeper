@@ -1,0 +1,83 @@
+<view class="page-records">
+  <block wx:if="{{loaded && !currentPet}}">
+    <view class="empty-state">
+      <image class="empty-state__img" src="/assets/emoji/cat-face.png" />
+      <view class="empty-state__title">还没有猫咪</view>
+      <view class="empty-state__desc">先添加一只猫，再来记录它的健康</view>
+    </view>
+    <button class="btn btn--primary" bindtap="__onAddPet">添加第一只猫</button>
+  </block>
+
+  <block wx:elif="{{currentPet}}">
+    <view class="page-title">{{currentPet.name}}的记录</view>
+    <view wx:if="{{currentPet.archived}}" class="page-subtitle">已归档，只能查看记录</view>
+
+    <!-- 多只猫时可以切换 -->
+    <scroll-view wx:if="{{pets.length > 1}}" scroll-x class="page-records__chips">
+      <view class="page-records__chips-track">
+        <view
+          wx:for="{{pets}}"
+          wx:key="id"
+          class="chip page-records__chip {{currentPet.id === item.id ? 'chip--active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="__onPetTap"
+        >{{item.name}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 按类型筛选 -->
+    <scroll-view scroll-x class="page-records__chips">
+      <view class="page-records__chips-track">
+        <view
+          wx:for="{{filters}}"
+          wx:key="value"
+          class="chip page-records__chip {{filterType === item.value ? 'chip--active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="__onFilterTap"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{loaded && total === 0}}" class="empty-state">
+      <image class="empty-state__img" src="/assets/emoji/clipboard.png" />
+      <view class="empty-state__title">还没有记录</view>
+      <view class="empty-state__desc">{{currentPet.archived ? '' : '点右下角「记一笔」，记下第一次驱虫或称重'}}</view>
+    </view>
+
+    <!-- 时间线：按月分组，每条记录左边是类型图标，图标之间用竖线连起来 -->
+    <view wx:for="{{groups}}" wx:for-item="group" wx:key="month">
+      <view class="page-records__month">{{group.month}}</view>
+      <view class="card page-records__card">
+        <view
+          wx:for="{{group.items}}"
+          wx:key="id"
+          class="page-records__item"
+          data-id="{{item.id}}"
+          bindtap="__onItemTap"
+        >
+          <view class="page-records__axis">
+            <view class="type-icon type-icon--{{item.type}}">
+              <image class="type-icon__img" src="{{item.icon}}" />
+            </view>
+          </view>
+          <view class="page-records__body">
+            <view class="page-records__head">
+              <text class="page-records__title">{{item.title}}</text>
+              <text class="muted">{{item.dayText}}</text>
+            </view>
+            <view wx:if="{{item.extra}}" class="muted page-records__extra">{{item.extra}}</view>
+          </view>
+          <view wx:if="{{item.thumb}}" class="page-records__thumb">
+            <image src="{{item.thumb}}" mode="aspectFill" class="page-records__thumb-img" />
+            <text wx:if="{{item.photoCount > 1}}" class="page-records__thumb-count">{{item.photoCount}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loading}}" class="muted page-records__more">加载中…</view>
+    <view wx:elif="{{finished && total > 0}}" class="muted page-records__more">没有更多了</view>
+
+    <view wx:if="{{!currentPet.archived}}" class="fab" bindtap="__onAdd">+ 记一笔</view>
+  </block>
+</view>

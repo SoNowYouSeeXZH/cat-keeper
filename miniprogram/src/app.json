@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/records/index",
+    "pages/mine/index",
+    "pages/pet-edit/index",
+    "pages/pet-detail/index",
+    "pages/record-edit/index",
+    "pages/record-detail/index",
+    "pages/reminder-edit/index",
+    "pages/reminders/index",
+    "pages/messages/index",
+    "pages/invite/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "喵管家",
+    "navigationBarBackgroundColor": "#f7f2ec",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f2ec"
+  },
+  "tabBar": {
+    "color": "#8a8079",
+    "selectedColor": "#f07c3c",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "assets/tabbar/home.png",
+        "selectedIconPath": "assets/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/records/index",
+        "text": "记录",
+        "iconPath": "assets/tabbar/records.png",
+        "selectedIconPath": "assets/tabbar/records-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "assets/tabbar/mine.png",
+        "selectedIconPath": "assets/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "resolveAlias": { "@/*": "/*" }
+}

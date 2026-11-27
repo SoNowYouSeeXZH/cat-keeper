@@ -1,0 +1,63 @@
+<view class="page-pet-edit has-save-bar">
+  <!-- 头像：居中放大，点击更换 -->
+  <view class="page-pet-edit__avatar-wrap" bindtap="__onChooseAvatar">
+    <view class="avatar avatar--lg">
+      <image wx:if="{{avatarSrc}}" class="avatar__img" src="{{avatarSrc}}" mode="aspectFill" />
+      <image wx:else class="avatar__img--default" src="/assets/emoji/cat-face.png" />
+    </view>
+    <text class="muted page-pet-edit__avatar-hint">{{canUpload ? '点击更换照片' : '开发模式下不能上传头像'}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card__title">基本资料</view>
+    <view class="cell">
+      <text class="cell__label">名字</text>
+      <input class="cell__value" value="{{form.name}}" placeholder="比如：福仔" maxlength="20" bindinput="__onNameInput" />
+    </view>
+    <view class="cell">
+      <text class="cell__label">品种</text>
+      <input class="cell__value" value="{{form.breed}}" placeholder="选填，比如：英短蓝猫" maxlength="32" bindinput="__onBreedInput" />
+    </view>
+    <view class="cell">
+      <text class="cell__label">性别</text>
+      <view class="cell__value page-pet-edit__genders">
+        <view
+          wx:for="{{genders}}"
+          wx:key="value"
+          class="chip {{form.gender === item.value ? 'chip--active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="__onGenderTap"
+        >{{item.label}}</view>
+      </view>
+    </view>
+    <picker mode="date" value="{{form.birthday || today}}" end="{{today}}" bindchange="__onBirthdayChange">
+      <view class="cell">
+        <text class="cell__label">生日</text>
+        <text class="cell__value {{form.birthday ? '' : 'placeholder'}}">{{form.birthday || '选填'}}</text>
+        <text class="cell__arrow">›</text>
+      </view>
+    </picker>
+    <view class="cell">
+      <text class="cell__label">已绝育</text>
+      <view class="cell__value">
+        <switch checked="{{form.neutered}}" color="{{primaryColor}}" bindchange="__onNeuteredChange" />
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card__title">备注</view>
+    <textarea
+      class="page-pet-edit__textarea"
+      value="{{form.note}}"
+      placeholder="选填：性格、过敏、饮食习惯…"
+      maxlength="500"
+      auto-height
+      bindinput="__onNoteInput"
+    />
+  </view>
+
+  <view class="save-bar">
+    <button class="btn btn--primary" loading="{{saving}}" disabled="{{saving}}" bindtap="__onSave">保存</button>
+  </view>
+</view>

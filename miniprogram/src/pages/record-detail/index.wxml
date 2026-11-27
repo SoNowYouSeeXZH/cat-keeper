@@ -1,0 +1,54 @@
+<view class="page-record-detail" wx:if="{{record}}">
+  <!-- 顶部大卡：类型图标、标题、猫名和日期 -->
+  <view class="card page-record-detail__hero">
+    <view class="type-icon type-icon--lg type-icon--{{record.type}}">
+      <image class="type-icon__img" src="{{icon}}" />
+    </view>
+    <view class="page-record-detail__title">{{title}}</view>
+    <view class="page-record-detail__meta">
+      <text class="tag tag--{{record.type}}">{{typeLabel}}</text>
+      <text class="muted">{{petName}} · {{dateText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{weightText || costText || record.hospital}}" class="card card--cells">
+    <view wx:if="{{weightText}}" class="cell">
+      <text class="cell__label">体重</text>
+      <text class="cell__value">{{weightText}}</text>
+    </view>
+    <view wx:if="{{costText}}" class="cell">
+      <text class="cell__label">花费</text>
+      <text class="cell__value">{{costText}}</text>
+    </view>
+    <view wx:if="{{record.hospital}}" class="cell">
+      <text class="cell__label">医院</text>
+      <text class="cell__value">{{record.hospital}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{record.note}}" class="card">
+    <view class="card__title">备注</view>
+    <text class="page-record-detail__note">{{record.note}}</text>
+  </view>
+
+  <view wx:if="{{record.photos.length > 0}}" class="card">
+    <view class="card__title">
+      <text>照片</text>
+      <text class="card__link">{{record.photos.length}} 张</text>
+    </view>
+    <view class="page-record-detail__photos">
+      <image
+        wx:for="{{record.photos}}"
+        wx:key="*this"
+        src="{{item}}"
+        mode="aspectFill"
+        class="page-record-detail__photo"
+        data-index="{{index}}"
+        bindtap="__onPreview"
+      />
+    </view>
+  </view>
+
+  <button class="btn btn--plain" bindtap="__onEdit">编辑</button>
+  <button class="btn btn--danger" loading="{{deleting}}" disabled="{{deleting}}" bindtap="__onDelete">删除这条记录</button>
+</view>

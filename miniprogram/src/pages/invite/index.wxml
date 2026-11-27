@@ -1,0 +1,14 @@
+<view class="page-invite" wx:if="{{loaded}}">
+  <view class="page-invite__hero">
+    <image class="page-invite__img" src="{{status === 'valid' ? '/assets/emoji/house.png' : '/assets/emoji/paw-prints.png'}}" />
+    <block wx:if="{{status === 'valid'}}">
+      <view class="page-invite__title">{{inviterName}}邀请你加入</view>
+      <view class="page-invite__household">「{{householdName}}」</view>
+      <view class="page-invite__desc">加入后可以一起查看和记录猫咪的疫苗、驱虫、体重，到期提醒也会发给你。</view>
+    </block>
+    <view wx:else class="page-invite__title">{{message}}</view>
+  </view>
+
+  <button wx:if="{{status === 'valid'}}" class="btn btn--primary" loading="{{joining}}" disabled="{{joining}}" bindtap="__onJoin">加入家庭</button>
+  <button class="btn btn--plain" bindtap="__onGoHome">去首页</button>
+</view>

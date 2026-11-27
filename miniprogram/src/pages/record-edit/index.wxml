@@ -1,0 +1,121 @@
+<view class="page-record-edit has-save-bar">
+  <!-- 类型：4 列图标网格 -->
+  <view class="card">
+    <view class="card__title">类型</view>
+    <view class="page-record-edit__types">
+      <view
+        wx:for="{{types}}"
+        wx:key="value"
+        class="page-record-edit__type {{form.type === item.value ? 'page-record-edit__type--active' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="__onTypeTap"
+      >
+        <view class="type-icon type-icon--{{item.value}}">
+          <image class="type-icon__img" src="{{item.icon}}" />
+        </view>
+        <text class="page-record-edit__type-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 基本信息 -->
+  <view class="card">
+    <view class="card__title">基本信息</view>
+    <picker mode="date" value="{{form.occurred_on}}" end="{{maxDate}}" bindchange="__onDateChange">
+      <view class="cell">
+        <text class="cell__label">日期</text>
+        <text class="cell__value">{{form.occurred_on}}</text>
+        <text class="cell__arrow">›</text>
+      </view>
+    </picker>
+    <view class="cell">
+      <text class="cell__label">名称</text>
+      <input class="cell__value" value="{{form.title}}" placeholder="{{titlePlaceholder}}" maxlength="50" bindinput="__onTitleInput" />
+    </view>
+    <view class="cell">
+      <text class="cell__label">体重(公斤)</text>
+      <input
+        class="cell__value"
+        type="digit"
+        value="{{form.weightKg}}"
+        placeholder="{{form.type === 'weight' ? '必填，比如 4.85' : '选填'}}"
+        bindinput="__onWeightInput"
+      />
+    </view>
+    <view class="cell">
+      <text class="cell__label">花费(元)</text>
+      <input class="cell__value" type="digit" value="{{form.costYuan}}" placeholder="选填" bindinput="__onCostInput" />
+    </view>
+    <view wx:if="{{showHospital}}" class="cell">
+      <text class="cell__label">医院</text>
+      <input class="cell__value" value="{{form.hospital}}" placeholder="选填" maxlength="50" bindinput="__onHospitalInput" />
+    </view>
+    <view class="cell cell--top">
+      <text class="cell__label">备注</text>
+      <textarea
+        class="cell__value page-record-edit__textarea"
+        value="{{form.note}}"
+        placeholder="选填：药品名、医生的叮嘱…"
+        maxlength="1000"
+        auto-height
+        bindinput="__onNoteInput"
+      />
+    </view>
+  </view>
+
+  <!-- 照片 -->
+  <view class="card">
+    <view class="card__title">
+      <text>照片</text>
+      <text class="card__link">{{photos.length}}/{{maxPhotos}}</text>
+    </view>
+    <view class="page-record-edit__photos">
+      <view wx:for="{{photos}}" wx:key="*this" class="page-record-edit__photo">
+        <image src="{{item}}" mode="aspectFill" class="page-record-edit__photo-img" data-index="{{index}}" bindtap="__onPreviewPhoto" />
+        <view class="page-record-edit__photo-remove" data-index="{{index}}" catchtap="__onRemovePhoto">×</view>
+      </view>
+      <view wx:if="{{photos.length < maxPhotos}}" class="page-record-edit__photo page-record-edit__photo--add" bindtap="__onAddPhotos">
+        <text class="page-record-edit__plus">+</text>
+        <text class="muted">病历、化验单</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 同时完成：这只猫同类型的待办提醒，默认勾选。只在新建时出现 -->
+  <view wx:if="{{!recordId && doneOptions.length > 0}}" class="card">
+    <view class="card__title">同时完成提醒</view>
+    <checkbox-group bindchange="__onDoneChange">
+      <!-- 用 label 包住整行：点文字也能勾选 -->
+      <label wx:for="{{doneOptions}}" wx:key="id" class="cell page-record-edit__done">
+        <checkbox value="{{item.id}}" checked="{{item.checked}}" color="{{primaryColor}}" />
+        <view class="page-record-edit__done-body">
+          <view>{{item.title}}</view>
+          <view class="muted">{{item.dueText}}</view>
+        </view>
+      </label>
+    </checkbox-group>
+    <view class="muted page-record-edit__hint">勾选的提醒会标记为完成，到期不再推送</view>
+  </view>
+
+  <!-- 下次提醒：只在新建时出现 -->
+  <view wx:if="{{!recordId}}" class="card card--cells">
+    <view class="cell">
+      <text class="cell__label">下次提醒</text>
+      <view class="cell__value">
+        <switch checked="{{next.enabled}}" color="{{primaryColor}}" bindchange="__onNextToggle" />
+      </view>
+    </view>
+    <picker wx:if="{{next.enabled}}" mode="date" value="{{next.due_on}}" start="{{today}}" bindchange="__onNextDateChange">
+      <view class="cell">
+        <text class="cell__label">提醒日期</text>
+        <text class="cell__value">{{next.due_on}}</text>
+        <text class="cell__arrow">›</text>
+      </view>
+    </picker>
+    <view wx:if="{{next.enabled}}" class="muted page-record-edit__hint page-record-edit__hint--last">到期当天早上 9 点通过微信服务通知提醒你</view>
+  </view>
+
+  <view class="save-bar">
+    <button class="btn btn--primary" loading="{{saving}}" disabled="{{saving}}" bindtap="__onSave">保存</button>
+  </view>
+</view>

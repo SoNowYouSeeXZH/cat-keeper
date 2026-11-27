@@ -1,0 +1,200 @@
+package httpapi
+
+import (
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"cat-keeper/server/internal/datex"
+	"cat-keeper/server/internal/model"
+	"cat-keeper/server/internal/service"
+)
+
+// recordRequest 是新建、修改记录时的请求体。
+type recordRequest struct {
+	Type        string     `json:"type"`
+	OccurredOn  datex.Date `json:"occurred_on"`
+	Title       string     `json:"title"`
+	WeightGrams *uint32    `json:"weight_grams"` // 克；null 表示没称重
+	CostCents   *uint32    `json:"cost_cents"`   // 分；null 表示没填
+	Hospital    string     `json:"hospital"`
+	Note        string     `json:"note"`
+	Photos      []string   `json:"photos"`
+	// 只在新建时有效：顺带建一条「下次提醒」
+	NextReminder *struct {
+		DueOn datex.Date `json:"due_on"`
+		Title string     `json:"title"`
+	} `json:"next_reminder"`
+	// 只在新建时有效：同时把这些待办提醒标记为完成
+	DoneReminderIDs []uint64 `json:"done_reminder_ids"`
+}
+
+func (r recordRequest) input() service.RecordInput {
+	in := service.RecordInput{
+		Type:            r.Type,
+		OccurredOn:      r.OccurredOn,
+		Title:           r.Title,
+		WeightGrams:     r.WeightGrams,
+		CostCents:       r.CostCents,
+		Hospital:        r.Hospital,
+		Note:            r.Note,
+		Photos:          r.Photos,
+		DoneReminderIDs: r.DoneReminderIDs,
+	}
+	if r.NextReminder != nil {
+		in.NextReminder = &service.ReminderDraft{DueOn: r.NextReminder.DueOn, Title: r.NextReminder.Title}
+	}
+	return in
+}
+
+type recordDTO struct {
+	ID          uint64     `json:"id"`
+	PetID       uint64     `json:"pet_id"`
+	Type        string     `json:"type"`
+	OccurredOn  datex.Date `json:"occurred_on"`
+	Title       string     `json:"title"`
+	WeightGrams *uint32    `json:"weight_grams"`
+	CostCents   *uint32    `json:"cost_cents"`
+	Hospital    string     `json:"hospital"`
+	Note        string     `json:"note"`
+	Photos      []string   `json:"photos"`
+	CreatedBy   uint64     `json:"created_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
+func toRecordDTO(r *model.Record) recordDTO {
+	photos := make([]string, 0, len(r.Photos))
+	for _, p := range r.Photos {
+		photos = append(photos, p.FileID)
+	}
+	return recordDTO{
+		ID:          r.ID,
+		PetID:       r.PetID,
+		Type:        r.Type,
+		OccurredOn:  r.OccurredOn,
+		Title:       r.Title,
+		WeightGrams: r.WeightGrams,
+		CostCents:   r.CostCents,
+		Hospital:    r.Hospital,
+		Note:        r.Note,
+		Photos:      photos,
+		CreatedBy:   r.CreatedBy,
+		CreatedAt:   r.CreatedAt,
+	}
+}
+
+// queryInt 读取查询参数里的整数，没传或不是数字时返回 0（由 service 换成默认值）。
+func queryInt(c *gin.Context, name string) int {
+	n, err := strconv.Atoi(c.Query(name))
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
+// listRecords 对应 GET /pets/:id/records?type=&cursor=&limit=。
+func (h *api) listRecords(c *gin.Context) error {
+	petID, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	page, err := h.svc.Records.List(c.Request.Context(), actorOf(c), petID,
+		c.Query("type"), c.Query("cursor"), queryInt(c, "limit"))
+	if err != nil {
+		return err
+	}
+	items := make([]recordDTO, 0, len(page.Items))
+	for i := range page.Items {
+		items = append(items, toRecordDTO(&page.Items[i]))
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items, "next_cursor": page.NextCursor})
+	return nil
+}
+
+// createRecord 对应 POST /pets/:id/records。
+func (h *api) createRecord(c *gin.Context) error {
+	petID, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	var req recordRequest
+	if err := bindJSON(c, &req); err != nil {
+		return err
+	}
+	r, err := h.svc.Records.Create(c.Request.Context(), actorOf(c), petID, req.input())
+	if err != nil {
+		return err
+	}
+	c.JSON(http.StatusCreated, toRecordDTO(r))
+	return nil
+}
+
+// getRecord 对应 GET /records/:id。
+func (h *api) getRecord(c *gin.Context) error {
+	id, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	r, err := h.svc.Records.Get(c.Request.Context(), actorOf(c), id)
+	if err != nil {
+		return err
+	}
+	c.JSON(http.StatusOK, toRecordDTO(r))
+	return nil
+}
+
+// updateRecord 对应 PUT /records/:id（完整表单替换）。
+func (h *api) updateRecord(c *gin.Context) error {
+	id, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	var req recordRequest
+	if err := bindJSON(c, &req); err != nil {
+		return err
+	}
+	r, err := h.svc.Records.Update(c.Request.Context(), actorOf(c), id, req.input())
+	if err != nil {
+		return err
+	}
+	c.JSON(http.StatusOK, toRecordDTO(r))
+	return nil
+}
+
+// deleteRecord 对应 DELETE /records/:id。
+func (h *api) deleteRecord(c *gin.Context) error {
+	id, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	if err := h.svc.Records.Delete(c.Request.Context(), actorOf(c), id); err != nil {
+		return err
+	}
+	c.Status(http.StatusNoContent)
+	return nil
+}
+
+type weightDTO struct {
+	Date  datex.Date `json:"date"`
+	Grams uint32     `json:"grams"`
+}
+
+// listWeights 对应 GET /pets/:id/weights?days=365。
+func (h *api) listWeights(c *gin.Context) error {
+	petID, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	pts, err := h.svc.Records.Weights(c.Request.Context(), actorOf(c), petID, queryInt(c, "days"))
+	if err != nil {
+		return err
+	}
+	items := make([]weightDTO, 0, len(pts))
+	for _, p := range pts {
+		items = append(items, weightDTO{Date: p.OccurredOn, Grams: p.WeightGrams})
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+	return nil
+}

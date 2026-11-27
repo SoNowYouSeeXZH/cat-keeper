@@ -1,0 +1,75 @@
+.page-pet-detail {
+  padding-bottom: 48rpx;
+
+  &__hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 48rpx;
+    text-align: center;
+  }
+
+  &__name {
+    margin-top: 20rpx;
+    font-size: 44rpx;
+    font-weight: 700;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12rpx;
+    margin-top: 12rpx;
+  }
+
+  // 数据小块占满卡片宽度
+  &__stats {
+    align-self: stretch;
+    margin-top: 32rpx;
+  }
+
+  // 「接下来」三格平分一行
+  &__upcoming {
+    display: flex;
+    gap: 16rpx;
+  }
+
+  &__next {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 20rpx 8rpx;
+    border-radius: 20rpx;
+    background: var(--bg-muted);
+    text-align: center;
+  }
+
+  &__next-label {
+    margin-top: 8rpx;
+    color: var(--text-secondary);
+    font-size: 22rpx;
+  }
+
+  &__next-date {
+    margin-top: 4rpx;
+    font-size: 28rpx;
+    font-weight: 600;
+  }
+
+  &__next-due {
+    color: var(--text-secondary);
+    font-size: 22rpx;
+
+    &--overdue {
+      color: var(--danger-color);
+    }
+  }
+
+  // 备注可能有换行，保留用户输入的换行
+  &__note {
+    white-space: pre-wrap;
+  }
+}

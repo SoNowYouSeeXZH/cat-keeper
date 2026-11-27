@@ -1,0 +1,46 @@
+.page-messages {
+  padding-bottom: 48rpx;
+
+  // 一条消息：左边类型图标，中间内容和时间，右边未读小红点
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding: 24rpx 0;
+    border-bottom: 1rpx solid var(--border-color);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // 内容可能比较长，最多显示两行
+  &__content {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+
+    &--unread {
+      font-weight: 600;
+    }
+  }
+
+  &__dot {
+    flex-shrink: 0;
+    width: 16rpx;
+    height: 16rpx;
+    border-radius: 50%;
+    background: var(--danger-color);
+  }
+
+  &__more {
+    padding: 24rpx 0;
+    text-align: center;
+  }
+}

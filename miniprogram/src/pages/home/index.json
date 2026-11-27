@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "喵管家",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "profile-sheet": "/components/profile-sheet/index"
+  }
+}

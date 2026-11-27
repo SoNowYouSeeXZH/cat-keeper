@@ -1,0 +1,145 @@
+.page-home {
+  padding-bottom: 32rpx;
+
+  // 猫咪头像横排。边距不能加在 scroll-view 上：基础库给它设了 width: 100%，加左右 padding 会比屏幕宽；
+  // 而且负责滚动和裁剪的是它里面的一层节点，padding 范围里的东西（比如选中头像的外圈）会被切掉
+  &__pets {
+    white-space: nowrap; // 横向滚动：子元素不换行
+  }
+
+  // 边距加在这一层。inline-block 的宽度跟着内容走，右边的 padding 也算进滚动范围
+  &__pets-track {
+    display: inline-block;
+    padding: 28rpx var(--page-gutter) 8rpx;
+    vertical-align: top; // 默认按文字基线对齐，下面会多出几 rpx 空白
+  }
+
+  &__pet {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    width: 120rpx;
+    margin-right: 16rpx;
+    vertical-align: top;
+
+    // 最后一个不要右边距，左右两侧的留白才一样宽
+    &:last-child {
+      margin-right: 0;
+    }
+  }
+
+  &__pet-name {
+    max-width: 120rpx;
+    margin-top: 12rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 24rpx;
+  }
+
+  &__add {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border: 2rpx dashed var(--border-color);
+  }
+
+  // 卡片标题右边并排的两个链接（「+ 新建」「全部 ›」）之间的距离
+  &__link {
+    margin-left: 32rpx;
+  }
+
+  // 主卡：头像 + 名字一行，下面是数据小块
+  &__hero {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    margin-bottom: 28rpx;
+  }
+
+  &__hero-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__hero-name {
+    font-size: 40rpx;
+    font-weight: 700;
+  }
+
+  // 快捷记录：4 个图标平均分布
+  &__quick {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  &__quick-item {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  &__quick-label {
+    margin-top: 12rpx;
+    font-size: 26rpx;
+  }
+
+  // 提醒和最近记录共用的一行：左边图标或日期块，中间文字，右边箭头或日期
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid var(--border-color);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__row-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__row-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+
+  // 「今天要做」：浅主题色底，比普通卡片醒目
+  &__today {
+    background: var(--primary-light);
+    box-shadow: none;
+
+    // 这张卡片的底色和分隔线颜色接近，分隔线改成白色才看得清
+    .page-home__row {
+      border-bottom-color: var(--bg-card);
+    }
+  }
+
+  &__today-title {
+    color: var(--primary-dark);
+  }
+
+  &__today-due {
+    color: var(--text-secondary);
+    font-size: 26rpx;
+
+    &--overdue {
+      color: var(--danger-color);
+    }
+  }
+
+  // 「去完成」：右侧的小胶囊按钮
+  &__today-btn {
+    flex-shrink: 0;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: var(--primary-color);
+    color: var(--text-on-primary);
+    font-size: 26rpx;
+    font-weight: 600;
+  }
+}

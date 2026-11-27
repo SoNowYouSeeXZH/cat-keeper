@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "猫咪档案",
+  "usingComponents": {
+    "weight-chart": "/components/weight-chart/index"
+  }
+}

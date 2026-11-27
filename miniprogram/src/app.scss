@@ -1,0 +1,475 @@
+// 全局样式：设计规范变量 + 各页面共用的组件样式。
+// 颜色、尺寸都定义成 page 上的 CSS 变量，页面和组件（styleIsolation: apply-shared）直接引用。
+// Canvas 和 wx.showModal 读不到 CSS 变量，改颜色时要同步修改 utils/theme.ts；
+// app.json 里导航栏和 tabBar 的颜色也是写死的，改背景色或主题色时一起改。
+page {
+  // ---------- 颜色 ----------
+  --primary-color: #f07c3c;
+  --primary-dark: #d9672a; // 主按钮按下时
+  --primary-light: #fde7d8;
+  --text-primary: #2b2420;
+  --text-secondary: #8a8079;
+  --text-placeholder: #bdb3ab;
+  --text-on-primary: #ffffff;
+  --bg-page: #f7f2ec; // 比白色深一点的暖灰，白色卡片放在上面才有层次
+  --bg-card: #ffffff;
+  --bg-muted: #f7f2ec; // 卡片里的数据小块、日期块
+  --border-color: #efe6dd;
+  --shadow-color: rgba(43, 36, 32, 0.06);
+  --mask-color: rgba(43, 36, 32, 0.45); // 图片上的半透明按钮
+  --danger-color: #e5484d;
+  --danger-light: #fde3e3;
+
+  // 7 种记录类型：第一个是图标和文字的颜色，-light 是背景色。变量名里的类型和接口里的 type 一致
+  --type-vaccine: #3e7bfa;
+  --type-vaccine-light: #e4edff;
+  --type-deworm_internal: #30a46c;
+  --type-deworm_internal-light: #dff5e8;
+  --type-deworm_external: #12a594;
+  --type-deworm_external-light: #d9f4ef;
+  --type-weight: #8e4ec6;
+  --type-weight-light: #f0e5fb;
+  --type-checkup: #f07c3c;
+  --type-checkup-light: #fde7d8;
+  --type-visit: #e5484d;
+  --type-visit-light: #fde3e3;
+  --type-other: #8a8079;
+  --type-other-light: #efe9e3;
+
+  // ---------- 尺寸 ----------
+  --page-gutter: 32rpx; // 页面左右边距
+  --card-radius: 32rpx;
+  --card-padding: 32rpx;
+  --card-gap: 24rpx;
+  --btn-height: 96rpx;
+  --save-bar-height: 144rpx; // 底部保存栏高度（按钮 96 + 上下各 24），不含 iPhone 底部安全区
+
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 30rpx;
+  line-height: 1.5;
+}
+
+// ---------- 文字 ----------
+.page-title {
+  padding: 24rpx var(--page-gutter) 0;
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.page-subtitle {
+  padding: 4rpx var(--page-gutter) 0;
+  color: var(--text-secondary);
+  font-size: 26rpx;
+}
+
+.muted {
+  color: var(--text-secondary);
+  font-size: 26rpx;
+}
+
+.placeholder {
+  color: var(--text-placeholder);
+}
+
+// ---------- 卡片 ----------
+.card {
+  margin: var(--card-gap) var(--page-gutter);
+  padding: var(--card-padding);
+  background: var(--bg-card);
+  border-radius: var(--card-radius);
+  box-shadow: 0 4rpx 20rpx var(--shadow-color);
+
+  &__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+    font-size: 32rpx;
+    font-weight: 600;
+  }
+
+  // 卡片标题右边的「全部 ›」「+ 新建」这类链接
+  &__link {
+    color: var(--text-secondary);
+    font-size: 26rpx;
+    font-weight: 400;
+  }
+
+  // 没有标题、只放列表行（.cell）的卡片：每行自己有 104rpx 高、文字上下居中，
+  // 卡片再加上下内边距的话，只有一行时字的上下会空出一大块
+  &--cells {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+// ---------- 按钮 ----------
+// app.json 开了 "style": "v2"，这个模式下小程序给 button 默认 width: 184px，再用 margin: auto 居中。
+// 我们要的是通栏按钮：宽度跟着外层走（width: auto），左右各留页面边距。
+// 小程序内置样式的优先级比较高，width 必须加 !important 才能覆盖。
+button.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: var(--btn-height);
+  margin: 24rpx var(--page-gutter);
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1;
+
+  // 去掉小程序 button 自带的边框（画在 ::after 伪元素上）
+  &::after {
+    border: none;
+  }
+
+  // 主按钮：主题色实心
+  &--primary {
+    background: var(--primary-color);
+    color: var(--text-on-primary);
+
+    // button-hover 是小程序按下按钮时自动加的 class
+    &.button-hover {
+      background: var(--primary-dark);
+    }
+  }
+
+  // 次按钮：白底描边
+  &--plain {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 2rpx solid var(--border-color);
+
+    &.button-hover {
+      background: var(--bg-muted);
+    }
+  }
+
+  // 危险操作（删除、归档、退出）：红色文字，不抢主按钮的视觉重心
+  &--danger {
+    background: transparent;
+    color: var(--danger-color);
+    font-size: 28rpx;
+    font-weight: 500;
+
+    &.button-hover {
+      background: var(--danger-light);
+    }
+  }
+
+  // 禁用和加载中：保持原来的颜色，只是变淡。不加 !important 会被小程序内置的灰色禁用样式盖住
+  &[disabled] {
+    opacity: 0.6;
+  }
+
+  &--primary[disabled] {
+    background: var(--primary-color) !important;
+    color: var(--text-on-primary) !important;
+  }
+}
+
+// 卡片里的按钮不需要再留页面边距
+.card button.btn {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+// ---------- 底部固定的保存栏（表单页） ----------
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 24rpx var(--page-gutter);
+  // iPhone 底部有横条（Home Indicator），env() 取出它占的高度，按钮不会被挡住
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  box-shadow: 0 -4rpx 20rpx var(--shadow-color);
+
+  button.btn {
+    margin: 0;
+  }
+}
+
+// 有保存栏的页面，底部留出保存栏的高度，最后一张卡片才不会被盖住
+.has-save-bar {
+  padding-bottom: calc(var(--save-bar-height) + env(safe-area-inset-bottom) + 24rpx);
+}
+
+// ---------- 列表行（WeUI 风格：左标题，右内容） ----------
+.cell {
+  display: flex;
+  align-items: center;
+  min-height: 104rpx;
+  border-bottom: 1rpx solid var(--border-color);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &__label {
+    flex-shrink: 0;
+    width: 176rpx;
+    color: var(--text-secondary);
+  }
+
+  &__value {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+  }
+
+  &__arrow {
+    margin-left: 8rpx;
+    color: var(--text-placeholder);
+  }
+
+  // 多行内容（备注）：标签和内容顶部对齐
+  &--top {
+    align-items: flex-start;
+    padding: 28rpx 0;
+  }
+}
+
+// ---------- 标签 ----------
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  font-size: 22rpx;
+  line-height: 1.5;
+
+  &--danger {
+    background: var(--danger-light);
+    color: var(--danger-color);
+  }
+
+  &--muted {
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+  }
+}
+
+// ---------- 记录类型：图标圆、标签都按类型上色 ----------
+// 用 Sass 的 @each 循环，给 7 种类型各生成一组 class，比如 .type-icon--vaccine、.tag--vaccine
+$record-types: vaccine, deworm_internal, deworm_external, weight, checkup, visit, other;
+
+.type-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+
+  &--lg {
+    width: 112rpx;
+    height: 112rpx;
+  }
+
+  // 圆角方块，首页快捷记录用
+  &--square {
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 32rpx;
+  }
+
+  // 里面的 3D 图标图片：占圆圈的六成，四周露出彩色底
+  &__img {
+    width: 60%;
+    height: 60%;
+  }
+}
+
+@each $t in $record-types {
+  .type-icon--#{$t},
+  .tag--#{$t} {
+    background: var(--type-#{$t}-light);
+    color: var(--type-#{$t});
+  }
+}
+
+// ---------- 日期块：提醒左侧的「11月 / 26」 ----------
+.date-block {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  height: 104rpx;
+  border-radius: 20rpx;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+
+  &__month {
+    font-size: 22rpx;
+  }
+
+  &__day {
+    font-size: 36rpx;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &--overdue {
+    background: var(--danger-light);
+    color: var(--danger-color);
+  }
+
+  &--today {
+    background: var(--primary-light);
+    color: var(--primary-color);
+  }
+}
+
+// ---------- 数据小块：体重、年龄、绝育 ----------
+.stats {
+  display: flex;
+  gap: 16rpx;
+}
+
+.stat {
+  flex: 1;
+  padding: 20rpx 12rpx;
+  border-radius: 20rpx;
+  background: var(--bg-muted);
+  text-align: center;
+
+  &__value {
+    font-size: 32rpx;
+    font-weight: 600;
+  }
+
+  &__label {
+    margin-top: 4rpx;
+    color: var(--text-secondary);
+    font-size: 22rpx;
+  }
+}
+
+// ---------- 头像：没有照片时显示名字的第一个字 ----------
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  font-size: 36rpx;
+  font-weight: 600;
+
+  &--md {
+    width: 120rpx;
+    height: 120rpx;
+    font-size: 48rpx;
+  }
+
+  &--lg {
+    width: 176rpx;
+    height: 176rpx;
+    font-size: 72rpx;
+  }
+
+  // 选中状态：外面加一圈主题色（两层阴影：内层和背景同色做间隙，外层是主题色）
+  &--active {
+    box-shadow: 0 0 0 4rpx var(--bg-page), 0 0 0 8rpx var(--primary-color);
+  }
+
+  &__img {
+    width: 100%;
+    height: 100%;
+  }
+
+  // 猫没有照片时显示的猫头图片：比圆圈小一圈，放在正中间
+  &__img--default {
+    width: 72%;
+    height: 72%;
+  }
+}
+
+// ---------- 可选的小块（筛选、性别） ----------
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border: 2rpx solid var(--border-color);
+  font-size: 26rpx;
+
+  &--active {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+  }
+}
+
+// ---------- 空状态 ----------
+// 整页空状态：3D 插图 + 标题 + 说明，下面通常跟一个通栏主按钮
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 96rpx var(--page-gutter) 24rpx;
+  text-align: center;
+
+  &__img {
+    width: 200rpx;
+    height: 200rpx;
+  }
+
+  &__title {
+    margin-top: 24rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+  }
+
+  &__desc {
+    margin-top: 12rpx;
+    color: var(--text-secondary);
+    font-size: 28rpx;
+  }
+}
+
+// 卡片里的小空状态：一行灰字
+.empty {
+  padding: 32rpx 0;
+  color: var(--text-secondary);
+  font-size: 26rpx;
+  text-align: center;
+}
+
+// ---------- 右下角的悬浮按钮 ----------
+.fab {
+  position: fixed;
+  right: var(--page-gutter);
+  bottom: 48rpx;
+  z-index: 10;
+  padding: 24rpx 40rpx;
+  border-radius: 999rpx;
+  background: var(--primary-color);
+  color: var(--text-on-primary);
+  font-size: 30rpx;
+  font-weight: 600;
+  box-shadow: 0 8rpx 24rpx var(--shadow-color);
+}

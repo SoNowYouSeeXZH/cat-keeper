@@ -1,0 +1,51 @@
+.page-reminders {
+  padding-bottom: 176rpx; // 给右下角的悬浮按钮留出空间
+
+  &__tabs {
+    padding: 24rpx var(--page-gutter) 0;
+  }
+
+  // 横向滚动的猫咪筛选条，写法和记录页一样：边距加在里面那层（原因见 records/index.scss）
+  &__pets {
+    white-space: nowrap;
+  }
+
+  &__pets-track {
+    display: inline-block;
+    padding: 20rpx var(--page-gutter) 0;
+    vertical-align: top;
+  }
+
+  &__pet {
+    margin-right: 16rpx;
+
+    &:last-child {
+      margin-right: 0;
+    }
+  }
+
+  // 一行提醒：左边日期块，中间标题和猫名，右边箭头（和首页的待办提醒一样）
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid var(--border-color);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__row-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__row-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+}

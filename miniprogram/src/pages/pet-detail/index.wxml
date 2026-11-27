@@ -1,0 +1,72 @@
+<view class="page-pet-detail" wx:if="{{pet}}">
+  <!-- 顶部大卡：居中的大头像、名字、标签，下面三个数据小块 -->
+  <view class="card page-pet-detail__hero">
+    <view class="avatar avatar--lg">
+      <image wx:if="{{pet.avatar_file_id}}" class="avatar__img" src="{{pet.avatar_file_id}}" mode="aspectFill" />
+      <image wx:else class="avatar__img--default" src="/assets/emoji/cat-face.png" />
+    </view>
+    <view class="page-pet-detail__name">{{pet.name}}</view>
+    <view class="page-pet-detail__tags">
+      <text class="tag tag--muted">{{genderText}}</text>
+      <text wx:if="{{pet.breed}}" class="tag tag--muted">{{pet.breed}}</text>
+      <text wx:if="{{pet.neutered}}" class="tag tag--muted">已绝育</text>
+      <text wx:if="{{pet.archived}}" class="tag">已归档</text>
+    </view>
+    <view class="stats page-pet-detail__stats">
+      <view class="stat">
+        <view class="stat__value">{{weightText}}</view>
+        <view class="stat__label">最近体重</view>
+      </view>
+      <view class="stat">
+        <view class="stat__value">{{ageText}}</view>
+        <view class="stat__label">年龄</view>
+      </view>
+      <view class="stat">
+        <view class="stat__value">{{birthdayText}}</view>
+        <view class="stat__label">生日</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 接下来：疫苗、体内驱虫、体外驱虫各自最近一次要做的日子。归档的猫没有待办提醒，不显示 -->
+  <view wx:if="{{!pet.archived}}" class="card">
+    <view class="card__title">
+      <text>接下来</text>
+      <text class="card__link" bindtap="__onViewReminders">全部提醒 ›</text>
+    </view>
+    <view class="page-pet-detail__upcoming">
+      <view
+        wx:for="{{upcoming}}"
+        wx:key="type"
+        class="page-pet-detail__next"
+        data-type="{{item.type}}"
+        bindtap="__onUpcomingTap"
+      >
+        <view class="type-icon type-icon--{{item.type}}">
+          <image class="type-icon__img" src="{{item.icon}}" />
+        </view>
+        <view class="page-pet-detail__next-label">{{item.label}}</view>
+        <view class="page-pet-detail__next-date {{item.reminderId ? '' : 'placeholder'}}">{{item.dateText}}</view>
+        <view wx:if="{{item.dueText}}" class="page-pet-detail__next-due {{item.overdue ? 'page-pet-detail__next-due--overdue' : ''}}">{{item.dueText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{pet.note}}" class="card">
+    <view class="card__title">备注</view>
+    <text class="page-pet-detail__note">{{pet.note}}</text>
+  </view>
+
+  <view class="card">
+    <view class="card__title">
+      <text>体重</text>
+      <text class="card__link">近一年</text>
+    </view>
+    <weight-chart points="{{weights}}" />
+  </view>
+
+  <button wx:if="{{!pet.archived}}" class="btn btn--primary" bindtap="__onAddRecord">记一笔</button>
+  <button class="btn btn--plain" bindtap="__onViewRecords">查看全部记录</button>
+  <button class="btn btn--plain" bindtap="__onEdit">编辑资料</button>
+  <button class="btn btn--danger" bindtap="__onToggleArchive">{{pet.archived ? '取消归档' : '归档（去喵星或送养）'}}</button>
+</view>

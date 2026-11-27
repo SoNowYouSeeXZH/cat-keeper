@@ -1,0 +1,23 @@
+.page-pet-edit {
+  &__avatar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40rpx 0 8rpx;
+  }
+
+  &__avatar-hint {
+    margin-top: 16rpx;
+  }
+
+  &__genders {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12rpx;
+  }
+
+  &__textarea {
+    width: 100%;
+    min-height: 160rpx;
+  }
+}

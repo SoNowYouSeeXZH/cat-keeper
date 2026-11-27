@@ -1,0 +1,130 @@
+.page-records {
+  padding-bottom: 176rpx; // 给右下角的悬浮按钮留出空间
+
+  // 横向滚动的切换条。和首页头像横排一样，边距不加在 scroll-view 上：它的宽度是 100%，
+  // 加左右 padding 会超出屏幕，最右边的被切掉；左边滑动时内容也会在边距的位置被硬切
+  &__chips {
+    white-space: nowrap; // 横向滚动：子元素不换行
+  }
+
+  // 边距加在这一层。inline-block 的宽度跟着内容走，右边的 padding 也算进滚动范围
+  &__chips-track {
+    display: inline-block;
+    padding: 20rpx var(--page-gutter) 0;
+    vertical-align: top; // 默认按文字基线对齐，下面会多出几 rpx 空白
+  }
+
+  &__chip {
+    margin-right: 16rpx;
+
+    // 最后一个不要右边距，滑到最右边时右侧留白和左侧一样宽
+    &:last-child {
+      margin-right: 0;
+    }
+  }
+
+  &__month {
+    padding: 32rpx var(--page-gutter) 0;
+    color: var(--text-secondary);
+    font-size: 26rpx;
+    font-weight: 600;
+  }
+
+  &__card {
+    margin-top: 16rpx;
+    padding-top: 12rpx;
+    padding-bottom: 12rpx;
+  }
+
+  // 图标、文字、缩略图都上下居中：只有标题一行、或者标题下面还有体重花费一行，图标都在中间
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding: 20rpx 0;
+  }
+
+  // 左边一列撑满这一条的高度，图标在里面上下居中。
+  // 时间线的竖线分成两段：图标上面一段连到上一条，图标下面一段连到下一条。
+  // 两段都画到这一条的边缘（盖住上下各 20rpx 的 padding），相邻两条的线正好接上，
+  // 不管每一条有多高（有没有第二行、有没有缩略图）都对得上
+  &__axis {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+  }
+
+  &__item:not(:first-child) &__axis::before,
+  &__item:not(:last-child) &__axis::after {
+    content: '';
+    position: absolute;
+    left: 35rpx; // 图标宽 72rpx 的正中间
+    width: 2rpx;
+    background: var(--border-color);
+  }
+
+  // 上面一段：从这一条的顶边画到图标上方 8rpx。50% 是图标中心，往上再加半个图标 36rpx 和 8rpx 间隙
+  &__item:not(:first-child) &__axis::before {
+    top: -20rpx;
+    bottom: calc(50% + 44rpx);
+  }
+
+  // 下面一段：从图标下方 8rpx 画到这一条的底边
+  &__item:not(:last-child) &__axis::after {
+    top: calc(50% + 44rpx);
+    bottom: -20rpx;
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0; // 让长标题可以被截断，而不是把右边的缩略图挤出去
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16rpx;
+  }
+
+  &__title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+
+  &__extra {
+    margin-top: 4rpx;
+  }
+
+  &__thumb {
+    position: relative;
+    width: 104rpx;
+    height: 104rpx;
+    flex-shrink: 0;
+    border-radius: 16rpx;
+    overflow: hidden;
+  }
+
+  &__thumb-img {
+    width: 100%;
+    height: 100%;
+  }
+
+  &__thumb-count {
+    position: absolute;
+    right: 4rpx;
+    bottom: 4rpx;
+    padding: 0 8rpx;
+    border-radius: 8rpx;
+    background: var(--mask-color);
+    color: var(--text-on-primary);
+    font-size: 20rpx;
+  }
+
+  &__more {
+    padding: 24rpx 0;
+    text-align: center;
+  }
+}
