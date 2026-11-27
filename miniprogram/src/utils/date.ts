@@ -86,6 +86,19 @@ export function ageLabel(birthday: string): string {
   return rest === 0 ? `${years}岁` : `${years}岁${rest}个月`
 }
 
+/**
+ * 从 from 这天算起，下一次过生日还有几天（当天就是生日时为 0）、过的是几岁。
+ * 2 月 29 日出生的，不是闰年时按 2 月 28 日过（和 addYears 的规则一样）。
+ * 生日填在 from 之后（数据有误）时返回 null。
+ */
+export function nextBirthday(birthday: string, from: string): { days: number; age: number } | null {
+  if (daysBetween(birthday, from) < 0) return null
+  let age = parts(from)[0] - parts(birthday)[0]
+  // 今年的生日已经过了，或者是今年才出生的（还没满 1 岁），就看明年那一次
+  if (age < 1 || daysBetween(from, addYears(birthday, age)) < 0) age += 1
+  return { days: daysBetween(from, addYears(birthday, age)), age }
+}
+
 /** '2026-11-26' → '2026年11月'，记录时间线按月分组用 */
 export function monthLabel(s: string): string {
   const [y, m] = parts(s)

@@ -14,6 +14,15 @@
     <view class="page-title">{{greetingText}}</view>
     <view class="page-subtitle">{{summaryText}}</view>
 
+    <!-- 7 天内有猫过生日时提一句，点一下打开它的档案 -->
+    <view wx:if="{{birthdays.length > 0}}" class="card page-home__birthday">
+      <view wx:for="{{birthdays}}" wx:key="id" class="page-home__birthday-row" data-id="{{item.id}}" bindtap="__onBirthdayTap">
+        <image class="page-home__birthday-icon" src="/assets/emoji/cat-face.png" />
+        <text class="page-home__birthday-text">{{item.text}}</text>
+        <text class="cell__arrow">›</text>
+      </view>
+    </view>
+
     <!-- 今天要做：今天到期和已经逾期的提醒（全家所有猫的）。点一行弹操作菜单，点「去完成」直接记一笔 -->
     <view wx:if="{{todayItems.length > 0}}" class="card page-home__today">
       <view class="card__title page-home__today-title">今天要做</view>

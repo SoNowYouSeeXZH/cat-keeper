@@ -15,6 +15,31 @@ export interface UpcomingItem {
   overdue: boolean
 }
 
+/** 花费卡片里的一行：一种类型这一年花了多少 */
+export interface CostRow {
+  type: RecordType
+  label: string
+  icon: string
+  /** '¥150' */
+  amountText: string
+  /** '2 笔' */
+  countText: string
+  /** 占这一年总花费的百分比（2-100），决定比例条的长度；太小的也留一点，免得看不见 */
+  percent: number
+}
+
+/** 花费卡片 */
+export interface CostView {
+  year: number
+  /** '¥450' */
+  totalText: string
+  /** '共 3 笔' */
+  countText: string
+  rows: CostRow[]
+  /** 可以切换的年份：有花费记录的年份再加上今年，最近的在前 */
+  years: number[]
+}
+
 export interface PageData extends WechatMiniprogram.Page.DataOption {
   petId: number
   /** 还没加载出来时是 null */
@@ -25,11 +50,14 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   birthdayText: string
   weights: WeightPoint[]
   upcoming: UpcomingItem[]
+  /** 还没加载出来时是 null */
+  cost: CostView | null
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __load(): Promise<void>
   __onUpcomingTap(e: TapEvent<{ type: RecordType }>): void
+  __onCostYearTap(): Promise<void>
   __onViewReminders(): void
   __onAddRecord(): void
   __onViewRecords(): void

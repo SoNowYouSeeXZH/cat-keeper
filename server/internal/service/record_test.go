@@ -7,6 +7,7 @@ import (
 
 	"cat-keeper/server/internal/datex"
 	"cat-keeper/server/internal/model"
+	"cat-keeper/server/internal/store"
 )
 
 // photo 生成本测试环境下合法的照片 fileID。
@@ -207,5 +208,82 @@ func TestWeights(t *testing.T) {
 	}
 	if !slices.Equal(grams, []uint32{4500, 4700, 4850}) {
 		t.Fatalf("体重点 = %v，期望按日期正序的 [4500 4700 4850]", grams)
+	}
+}
+
+func TestCosts(t *testing.T) {
+	env := newTestEnv(t) // 当前时间是 2026-11-26
+	me := env.login(t, "owner")
+	pet := env.newPet(t, me)
+	in := validPet()
+	in.Name = "二仔"
+	other, err := env.svc.Pets.Create(env.ctx, me, in)
+	mustOK(t, err)
+	stranger := env.login(t, "stranger")
+	today := datex.Today(*env.now)
+
+	add := func(petID uint64, typ string, on datex.Date, cents *uint32) {
+		_, err := env.svc.Records.Create(env.ctx, me, petID, RecordInput{Type: typ, OccurredOn: on, CostCents: cents})
+		mustOK(t, err)
+	}
+	add(pet.ID, model.TypeVaccine, today, u32(10000))
+	add(pet.ID, model.TypeVaccine, today.AddDays(-30), u32(5000))
+	add(pet.ID, model.TypeVisit, today.AddDays(-60), u32(30000))
+	add(pet.ID, model.TypeDewormInternal, today, nil)                   // 没填花费，不算
+	add(pet.ID, model.TypeCheckup, datex.New(2025, 12, 31), u32(20000)) // 去年最后一天，算在 2025 年
+	add(other.ID, model.TypeVisit, today, u32(99900))                   // 另一只猫的，不算
+
+	sum, err := env.svc.Records.Costs(env.ctx, me, pet.ID, 0) // 0 表示今年
+	mustOK(t, err)
+	if sum.Year != 2026 || sum.TotalCents != 45000 || sum.Count != 3 {
+		t.Fatalf("今年合计不对：%+v", sum)
+	}
+	// 按金额从高到低：就诊 300 元在前，两次疫苗共 150 元在后
+	want := []store.TypeCost{
+		{Type: model.TypeVisit, TotalCents: 30000, Count: 1},
+		{Type: model.TypeVaccine, TotalCents: 15000, Count: 2},
+	}
+	if !slices.Equal(sum.ByType, want) {
+		t.Fatalf("按类型汇总 = %+v，期望 %+v", sum.ByType, want)
+	}
+	if !slices.Equal(sum.Years, []int{2026, 2025}) {
+		t.Fatalf("有花费的年份 = %v，期望 [2026 2025]", sum.Years)
+	}
+
+	last, err := env.svc.Records.Costs(env.ctx, me, pet.ID, 2025)
+	mustOK(t, err)
+	if last.TotalCents != 20000 || len(last.ByType) != 1 || last.ByType[0].Type != model.TypeCheckup {
+		t.Fatalf("2025 年的花费不对：%+v", last)
+	}
+
+	_, err = env.svc.Records.Costs(env.ctx, me, pet.ID, 99999)
+	wantCode(t, err, "INVALID_ARGUMENT")
+	_, err = env.svc.Records.Costs(env.ctx, stranger, pet.ID, 0) // 别人家的猫
+	wantCode(t, err, "PET_NOT_FOUND")
+}
+
+func TestHospitals(t *testing.T) {
+	env := newTestEnv(t)
+	me := env.login(t, "owner")
+	pet := env.newPet(t, me)
+	stranger := env.login(t, "stranger")
+	strangerPet := env.newPet(t, stranger)
+	today := datex.Today(*env.now)
+
+	add := func(a Actor, petID uint64, daysAgo int, hospital string) {
+		in := RecordInput{Type: model.TypeVisit, OccurredOn: today.AddDays(-daysAgo), Hospital: hospital}
+		_, err := env.svc.Records.Create(env.ctx, a, petID, in)
+		mustOK(t, err)
+	}
+	add(me, pet.ID, 30, "安安宠物医院")
+	add(me, pet.ID, 10, "瑞派宠物医院")
+	add(me, pet.ID, 0, " 安安宠物医院 ") // 保存时去掉首尾空格，和第一条算同一家；今天又去了，排到最前
+	add(me, pet.ID, 5, "")         // 没填医院的不算
+	add(stranger, strangerPet.ID, 0, "别人家的医院")
+
+	names, err := env.svc.Records.Hospitals(env.ctx, me)
+	mustOK(t, err)
+	if !slices.Equal(names, []string{"安安宠物医院", "瑞派宠物医院"}) {
+		t.Fatalf("常去的医院 = %v，期望 [安安宠物医院 瑞派宠物医院]", names)
 	}
 }

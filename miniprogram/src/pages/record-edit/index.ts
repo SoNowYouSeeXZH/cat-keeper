@@ -26,6 +26,7 @@ Page<PageData, PageCustom>({
     doneOptions: [],
     titlePlaceholder: '',
     showHospital: false,
+    hospitals: [],
     today: today(),
     maxDate: addDays(today(), 1),
     canUpload: canUploadImages(),
@@ -42,6 +43,8 @@ Page<PageData, PageCustom>({
   async onLoad(query) {
     const recordId = Number(query.id || 0)
     wx.setNavigationBarTitle({ title: recordId ? '编辑记录' : '记一笔' })
+    // 常去的医院只是方便填写，查不到也不影响记录，所以不等它、也不提示错误
+    api.hospitals().then((hospitals) => this.setData({ hospitals }), () => undefined)
 
     if (!recordId) {
       const type = (query.type as RecordType | undefined) || 'deworm_internal'
@@ -150,6 +153,10 @@ Page<PageData, PageCustom>({
 
   __onHospitalInput(e: InputEvent) {
     this.setData({ 'form.hospital': e.detail.value })
+  },
+
+  __onHospitalPick(e: TapEvent<{ name: string }>) {
+    this.setData({ 'form.hospital': e.currentTarget.dataset.name })
   },
 
   __onNoteInput(e: InputEvent) {

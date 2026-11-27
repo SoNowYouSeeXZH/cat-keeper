@@ -78,6 +78,9 @@ func (d Date) IsZero() bool { return d.t.IsZero() }
 // Format 按 Go 的时间格式输出，比如 d.Format("2006年1月2日") 得到「2026年11月26日」。
 func (d Date) Format(layout string) string { return d.t.Format(layout) }
 
+// Year 返回年份，比如 2026。
+func (d Date) Year() int { return d.t.Year() }
+
 // AddDays 返回 n 天后（n 为负数时是 n 天前）的日期。
 func (d Date) AddDays(n int) Date { return Date{t: d.t.AddDate(0, 0, n)} }
 

@@ -1,10 +1,10 @@
-import { RecordType, Reminder } from '../../types/api'
+import { CostSummary, RecordType, Reminder } from '../../types/api'
 import { TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
-import { ageLabel, dueLabel, formatDate } from '../../utils/date'
-import { genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
-import { confirm, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
-import { PageCustom, PageData, UpcomingItem } from './index.type'
+import { ageLabel, dueLabel, formatDate, today } from '../../utils/date'
+import { centsToYuan, genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
+import { confirm, isCancel, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
+import { CostView, PageCustom, PageData, UpcomingItem } from './index.type'
 
 // 「接下来」只看这三种有固定周期的事
 const UPCOMING_TYPES: RecordType[] = ['vaccine', 'deworm_internal', 'deworm_external']
@@ -31,6 +31,27 @@ function toUpcoming(reminders: Reminder[]): UpcomingItem[] {
   })
 }
 
+/** 接口返回的花费汇总 → 花费卡片上显示的内容 */
+function toCostView(sum: CostSummary): CostView {
+  const thisYear = Number(today().slice(0, 4))
+  // 今年还没有花费记录时也放进可选年份里，从往年能切回来
+  const years = sum.years.indexOf(thisYear) >= 0 ? sum.years : [thisYear].concat(sum.years)
+  return {
+    year: sum.year,
+    totalText: `¥${centsToYuan(sum.total_cents)}`,
+    countText: `共 ${sum.count} 笔`,
+    rows: sum.by_type.map((c) => ({
+      type: c.type,
+      label: typeLabel(c.type),
+      icon: typeIcon(c.type),
+      amountText: `¥${centsToYuan(c.total_cents)}`,
+      countText: `${c.count} 笔`,
+      percent: sum.total_cents > 0 ? Math.max(2, Math.round((c.total_cents / sum.total_cents) * 100)) : 0,
+    })),
+    years: years.slice().sort((a, b) => b - a),
+  }
+}
+
 Page<PageData, PageCustom>({
   data: {
     petId: 0,
@@ -41,6 +62,7 @@ Page<PageData, PageCustom>({
     birthdayText: '',
     weights: [],
     upcoming: [],
+    cost: null,
   },
 
   onLoad(query) {
@@ -55,11 +77,15 @@ Page<PageData, PageCustom>({
   async __load() {
     try {
       const petId = this.data.petId
-      // 三个请求互不依赖，用 Promise.all 同时发出，比一个接一个快
-      const [pet, weights, reminders] = await Promise.all([
+      // 切换过花费的年份，刷新时还看那一年
+      const costYear = this.data.cost ? this.data.cost.year : undefined
+      // 四个请求互不依赖，用 Promise.all 同时发出，比一个接一个快。
+      // 花费只是附加信息，查不到时不显示那张卡片，不影响档案的其他内容
+      const [pet, weights, reminders, costs] = await Promise.all([
         api.getPet(petId),
         api.weights(petId),
         api.listReminders({}),
+        api.costs(petId, costYear).catch(() => null),
       ])
       const last = weights[weights.length - 1]
       this.setData({
@@ -70,10 +96,26 @@ Page<PageData, PageCustom>({
         weightText: last ? `${gramsToKg(last.grams)}kg` : '未称重',
         birthdayText: pet.birthday ? formatDate(pet.birthday) : '未填写',
         upcoming: toUpcoming(reminders.filter((r) => r.pet_id === petId)),
+        cost: costs ? toCostView(costs) : null,
       })
       wx.setNavigationBarTitle({ title: pet.name })
     } catch (err) {
       showError(err)
+    }
+  },
+
+  // 切换花费统计的年份。操作菜单最多 6 项，年份多的话只列最近 6 年
+  async __onCostYearTap() {
+    const cost = this.data.cost
+    if (!cost || cost.years.length < 2) return
+    const years = cost.years.slice(0, 6)
+    try {
+      const { tapIndex } = await wx.showActionSheet({ itemList: years.map((y) => `${y}年`) })
+      const sum = await api.costs(this.data.petId, years[tapIndex])
+      this.setData({ cost: toCostView(sum) })
+    } catch (err) {
+      // 点了菜单外面、关掉菜单也会走到这里，这种情况不提示
+      if (!isCancel(err)) showError(err)
     }
   },
 

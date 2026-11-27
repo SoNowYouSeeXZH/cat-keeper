@@ -198,3 +198,53 @@ func (h *api) listWeights(c *gin.Context) error {
 	c.JSON(http.StatusOK, gin.H{"items": items})
 	return nil
 }
+
+type typeCostDTO struct {
+	Type       string `json:"type"`
+	TotalCents uint64 `json:"total_cents"`
+	Count      int64  `json:"count"`
+}
+
+type costsDTO struct {
+	Year       int           `json:"year"`
+	TotalCents uint64        `json:"total_cents"`
+	Count      int64         `json:"count"`
+	ByType     []typeCostDTO `json:"by_type"` // 金额从高到低
+	Years      []int         `json:"years"`   // 有花费记录的年份，最近的在前
+}
+
+// getCosts 对应 GET /pets/:id/costs?year=2026：一只猫一年的花费，按类型汇总。不传 year 表示今年。
+func (h *api) getCosts(c *gin.Context) error {
+	petID, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	sum, err := h.svc.Records.Costs(c.Request.Context(), actorOf(c), petID, queryInt(c, "year"))
+	if err != nil {
+		return err
+	}
+	byType := make([]typeCostDTO, 0, len(sum.ByType))
+	for _, t := range sum.ByType {
+		byType = append(byType, typeCostDTO{Type: t.Type, TotalCents: t.TotalCents, Count: t.Count})
+	}
+	// 一条花费记录都没有时 Years 是 nil，JSON 里会变成 null；换成空切片，前端拿到的总是数组
+	years := sum.Years
+	if years == nil {
+		years = []int{}
+	}
+	c.JSON(http.StatusOK, costsDTO{Year: sum.Year, TotalCents: sum.TotalCents, Count: sum.Count, ByType: byType, Years: years})
+	return nil
+}
+
+// listHospitals 对应 GET /hospitals：家里记过的医院，最近去过的在前。
+func (h *api) listHospitals(c *gin.Context) error {
+	names, err := h.svc.Records.Hospitals(c.Request.Context(), actorOf(c))
+	if err != nil {
+		return err
+	}
+	if names == nil {
+		names = []string{}
+	}
+	c.JSON(http.StatusOK, gin.H{"items": names})
+	return nil
+}

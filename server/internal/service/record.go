@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"cat-keeper/server/internal/apperr"
 	"cat-keeper/server/internal/datex"
@@ -259,6 +260,57 @@ func (s *RecordService) Weights(ctx context.Context, a Actor, petID uint64, days
 		return nil, fmt.Errorf("查询体重: %w", err)
 	}
 	return pts, nil
+}
+
+// CostSummary 是一只猫一年的花费：合计、按类型拆开，以及有花费记录的所有年份（给前端切换年份用）。
+type CostSummary struct {
+	Year       int
+	TotalCents uint64
+	Count      int64 // 有几条记录填了花费
+	ByType     []store.TypeCost
+	Years      []int
+}
+
+// Costs 汇总一只猫某一年的花费。year 为 0 表示今年（北京时间）。已归档的猫也能看。
+func (s *RecordService) Costs(ctx context.Context, a Actor, petID uint64, year int) (CostSummary, error) {
+	if _, err := s.pets.Get(ctx, a, petID); err != nil {
+		return CostSummary{}, err
+	}
+	if year == 0 {
+		year = datex.Today(s.opt.Now()).Year()
+	}
+	// 只挡住明显不对的输入；范围内没有记录的年份正常返回 0
+	if year < 1900 || year > 2100 {
+		return CostSummary{}, apperr.Invalid("年份不正确")
+	}
+	// 一年 = [当年 1 月 1 日, 下一年 1 月 1 日)，左闭右开，不用操心 12 月 31 日算不算进去
+	from := datex.New(year, time.January, 1)
+	byType, err := s.st.CostsOfPet(ctx, a.HouseholdID, petID, from, from.AddYears(1))
+	if err != nil {
+		return CostSummary{}, fmt.Errorf("汇总花费: %w", err)
+	}
+	years, err := s.st.CostYearsOfPet(ctx, a.HouseholdID, petID)
+	if err != nil {
+		return CostSummary{}, fmt.Errorf("查询有花费的年份: %w", err)
+	}
+	sum := CostSummary{Year: year, ByType: byType, Years: years}
+	for _, c := range byType {
+		sum.TotalCents += c.TotalCents
+		sum.Count += c.Count
+	}
+	return sum, nil
+}
+
+// 记一笔时，「医院」下面最多列出几家常去的医院
+const maxHospitals = 8
+
+// Hospitals 列出家里记过的医院，最近去过的在前。记一笔时点一下就能填上，不用每次手打。
+func (s *RecordService) Hospitals(ctx context.Context, a Actor) ([]string, error) {
+	names, err := s.st.RecentHospitals(ctx, a.HouseholdID, maxHospitals)
+	if err != nil {
+		return nil, fmt.Errorf("查询常去的医院: %w", err)
+	}
+	return names, nil
 }
 
 // attachPhotos 给一批记录填上照片。直接修改切片里的元素，所以用下标遍历而不是 for _, r := range

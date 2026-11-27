@@ -2,14 +2,31 @@ import { Pet, RecordType, WeightPoint } from '../../types/api'
 import { ComponentEvent, TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
 import { setTodoBadge, setUnreadBadge } from '../../utils/badge'
-import { addDays, ageLabel, formatDate, greeting, today } from '../../utils/date'
+import { addDays, ageLabel, formatDate, greeting, nextBirthday, today } from '../../utils/date'
 import { genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
 import { completeReminder, openReminderActions, ReminderItem, toReminderItem } from '../../utils/reminder'
 import { markProfilePrompted, pickCurrentPet, profilePrompted, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
-import { CurrentPet, PageCustom, PageData } from './index.type'
+import { BirthdayItem, CurrentPet, PageCustom, PageData } from './index.type'
 
 // 首页列出逾期的和 30 天内到期的提醒
 const REMINDER_DAYS = 30
+// 生日前 7 天开始在首页提一句
+const BIRTHDAY_DAYS = 7
+
+/** 7 天内要过生日的猫，日子近的在前 */
+function upcomingBirthdays(pets: Pet[]): BirthdayItem[] {
+  const now = today()
+  const items: BirthdayItem[] = []
+  pets.forEach((p) => {
+    const next = p.birthday ? nextBirthday(p.birthday, now) : null
+    if (!next || next.days > BIRTHDAY_DAYS) return
+    let text = `再过 ${next.days} 天，${p.name}就 ${next.age} 岁了`
+    if (next.days === 0) text = `今天是${p.name}的 ${next.age} 岁生日`
+    if (next.days === 1) text = `明天是${p.name}的 ${next.age} 岁生日`
+    items.push({ id: p.id, days: next.days, text })
+  })
+  return items.sort((a, b) => a.days - b.days)
+}
 
 /** 主卡上要展示的内容 */
 function toCurrentPet(p: Pet, weights: WeightPoint[]): CurrentPet {
@@ -49,6 +66,7 @@ Page<PageData, PageCustom>({
       { value: 'vaccine', label: '疫苗', icon: typeIcon('vaccine') },
       { value: 'visit', label: '就诊', icon: typeIcon('visit') },
     ],
+    birthdays: [],
     profilePrompt: false,
     myUserId: 0,
   },
@@ -80,6 +98,7 @@ Page<PageData, PageCustom>({
           todayItems: [],
           reminders: [],
           recent: [],
+          birthdays: [],
           profilePrompt,
           myUserId: me.user_id,
         })
@@ -111,6 +130,7 @@ Page<PageData, PageCustom>({
           title: r.title || typeLabel(r.type),
           dateText: formatDate(r.occurred_on),
         })),
+        birthdays: upcomingBirthdays(pets),
         profilePrompt,
         myUserId: me.user_id,
       })
@@ -150,6 +170,11 @@ Page<PageData, PageCustom>({
     }
     setCurrentPetId(e.currentTarget.dataset.id)
     this.__load()
+  },
+
+  // 点生日那一行，打开这只猫的档案
+  __onBirthdayTap(e: TapEvent<{ id: number }>) {
+    wx.navigateTo({ url: `/pages/pet-detail/index?id=${e.currentTarget.dataset.id}` })
   },
 
   __onOpenPet() {

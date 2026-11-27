@@ -65,6 +65,37 @@
     <weight-chart points="{{weights}}" />
   </view>
 
+  <!-- 花费：这只猫一年里记过的花费，按类型拆开。有往年的花费时，点右上角的年份可以切换 -->
+  <view wx:if="{{cost}}" class="card">
+    <view class="card__title">
+      <text>花费</text>
+      <text wx:if="{{cost.years.length > 1}}" class="card__link" bindtap="__onCostYearTap">{{cost.year}}年 ›</text>
+      <text wx:else class="card__link">{{cost.year}}年</text>
+    </view>
+    <view wx:if="{{cost.rows.length === 0}}" class="empty">这一年还没有记过花费。记一笔时填上花费，这里会按类型汇总</view>
+    <block wx:else>
+      <view class="page-pet-detail__cost-total">
+        <text class="page-pet-detail__cost-amount">{{cost.totalText}}</text>
+        <text class="muted">{{cost.countText}}</text>
+      </view>
+      <view wx:for="{{cost.rows}}" wx:key="type" class="page-pet-detail__cost-row">
+        <view class="type-icon type-icon--{{item.type}}">
+          <image class="type-icon__img" src="{{item.icon}}" />
+        </view>
+        <view class="page-pet-detail__cost-body">
+          <view class="page-pet-detail__cost-head">
+            <text>{{item.label}}<text class="muted"> · {{item.countText}}</text></text>
+            <text>{{item.amountText}}</text>
+          </view>
+          <!-- 比例条：长度是这一类占全年花费的比例，颜色跟着记录类型走 -->
+          <view class="page-pet-detail__cost-bar">
+            <view class="page-pet-detail__cost-fill" style="width: {{item.percent}}%; background: var(--type-{{item.type}});" />
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
   <button wx:if="{{!pet.archived}}" class="btn btn--primary" bindtap="__onAddRecord">记一笔</button>
   <button class="btn btn--plain" bindtap="__onViewRecords">查看全部记录</button>
   <button class="btn btn--plain" bindtap="__onEdit">编辑资料</button>

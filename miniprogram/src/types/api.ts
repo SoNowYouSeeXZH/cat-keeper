@@ -131,6 +131,25 @@ export interface WeightPoint {
   grams: number
 }
 
+/** 一种记录类型一年的花费合计 */
+export interface TypeCost {
+  type: RecordType
+  total_cents: number
+  /** 有几条记录填了花费 */
+  count: number
+}
+
+/** GET /pets/:id/costs：一只猫一年的花费 */
+export interface CostSummary {
+  year: number
+  total_cents: number
+  count: number
+  /** 金额从高到低 */
+  by_type: TypeCost[]
+  /** 有花费记录的年份，最近的在前 */
+  years: number[]
+}
+
 export interface Reminder {
   id: number
   pet_id: number

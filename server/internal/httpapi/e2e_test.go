@@ -172,6 +172,22 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("第二页不对：%+v", page)
 	}
 
+	// 8.5 记一次就诊，带花费和医院：花费按类型汇总，医院出现在「常去的医院」里
+	dad.mustStatus(201, "POST", fmt.Sprintf("/pets/%d/records", pet.ID), map[string]any{
+		"type": "visit", "occurred_on": today.String(), "cost_cents": 26800, "hospital": "安安宠物医院",
+	}, nil)
+	var costs costsDTO
+	dad.mustStatus(200, "GET", fmt.Sprintf("/pets/%d/costs", pet.ID), nil, &costs)
+	if costs.Year != today.Year() || costs.TotalCents != 26800 || costs.Count != 1 ||
+		len(costs.ByType) != 1 || costs.ByType[0].Type != "visit" || len(costs.Years) != 1 {
+		t.Fatalf("花费汇总不对：%+v", costs)
+	}
+	var hospitals struct{ Items []string }
+	dad.mustStatus(200, "GET", "/hospitals", nil, &hospitals)
+	if len(hospitals.Items) != 1 || hospitals.Items[0] != "安安宠物医院" {
+		t.Fatalf("常去的医院不对：%+v", hospitals.Items)
+	}
+
 	// 9. 邀请妈妈加入家庭
 	var inv inviteDTO
 	dad.mustStatus(201, "POST", "/household/invites", nil, &inv)

@@ -76,9 +76,11 @@ func NewRouter(d Deps) *gin.Engine {
 	m.GET("/pets/:id/records", w(h.listRecords))
 	m.POST("/pets/:id/records", w(h.createRecord))
 	m.GET("/pets/:id/weights", w(h.listWeights))
+	m.GET("/pets/:id/costs", w(h.getCosts))
 	m.GET("/records/:id", w(h.getRecord))
 	m.PUT("/records/:id", w(h.updateRecord))
 	m.DELETE("/records/:id", w(h.deleteRecord))
+	m.GET("/hospitals", w(h.listHospitals))
 
 	m.GET("/reminders", w(h.listReminders))
 	m.POST("/reminders", w(h.createReminder))

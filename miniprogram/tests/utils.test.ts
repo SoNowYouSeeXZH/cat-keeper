@@ -5,7 +5,7 @@
 import * as assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { addDays, addMonths, addYears, ageLabel, daysBetween, dueLabel, timeLabel, today } from '../src/utils/date'
+import { addDays, addMonths, addYears, ageLabel, daysBetween, dueLabel, nextBirthday, timeLabel, today } from '../src/utils/date'
 import { centsToYuan, defaultNextDue, gramsToKg, kgToGrams, yuanToCents } from '../src/utils/format'
 
 describe('addMonths', () => {
@@ -59,6 +59,25 @@ describe('ageLabel', () => {
     assert.equal(ageLabel(addMonths(t, -5)), '5个月')
     assert.equal(ageLabel(addMonths(t, -24)), '2岁')
     assert.equal(ageLabel(addMonths(t, -27)), '2岁3个月')
+  })
+})
+
+describe('nextBirthday', () => {
+  it('今年的生日还没到、正好是今天、已经过了', () => {
+    assert.deepEqual(nextBirthday('2023-12-01', '2026-11-28'), { days: 3, age: 3 })
+    assert.deepEqual(nextBirthday('2023-11-28', '2026-11-28'), { days: 0, age: 3 })
+    assert.deepEqual(nextBirthday('2023-05-01', '2026-11-28'), { days: 154, age: 4 })
+  })
+
+  it('还不满 1 岁时，看的是 1 岁生日', () => {
+    assert.deepEqual(nextBirthday('2026-03-01', '2026-11-28'), { days: 93, age: 1 })
+    assert.deepEqual(nextBirthday('2026-11-28', '2026-11-28'), { days: 365, age: 1 }) // 今天刚出生
+  })
+
+  it('2 月 29 日出生的，平年按 2 月 28 日过；生日填在未来时返回 null', () => {
+    assert.deepEqual(nextBirthday('2024-02-29', '2026-02-27'), { days: 1, age: 2 })
+    assert.deepEqual(nextBirthday('2024-02-29', '2028-02-29'), { days: 0, age: 4 })
+    assert.equal(nextBirthday('2026-12-01', '2026-11-28'), null)
   })
 })
 

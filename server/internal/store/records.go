@@ -125,3 +125,49 @@ func (s *Store) Weights(ctx context.Context, householdID, petID uint64, since da
 		Scan(&pts).Error
 	return pts, translate(err)
 }
+
+// TypeCost 是一种记录类型的花费合计。
+type TypeCost struct {
+	Type       string
+	TotalCents uint64
+	Count      int64 // 有几条记录填了花费
+}
+
+// CostsOfPet 按类型汇总一只猫在 [from, to) 这段日期里的花费，金额从高到低。没填花费（NULL）的记录不算。
+// 求和交给数据库（GROUP BY + SUM），不用把每条记录都查出来再自己加。
+func (s *Store) CostsOfPet(ctx context.Context, householdID, petID uint64, from, to datex.Date) ([]TypeCost, error) {
+	var out []TypeCost
+	err := s.q(ctx).Model(&model.Record{}).
+		Select("type, SUM(cost_cents) AS total_cents, COUNT(*) AS count").
+		Where("household_id = ? AND pet_id = ? AND cost_cents IS NOT NULL AND occurred_on >= ? AND occurred_on < ?",
+			householdID, petID, from, to).
+		Group("type").
+		Order("total_cents DESC, type").
+		Scan(&out).Error
+	return out, translate(err)
+}
+
+// CostYearsOfPet 列出这只猫有花费记录的年份，最近的在前，给前端切换年份用。
+func (s *Store) CostYearsOfPet(ctx context.Context, householdID, petID uint64) ([]int, error) {
+	var years []int
+	// Pluck 只取一列放进切片；列名里有括号时，GORM 会把它当作原样的 SQL 表达式
+	err := s.q(ctx).Model(&model.Record{}).
+		Where("household_id = ? AND pet_id = ? AND cost_cents IS NOT NULL", householdID, petID).
+		Group("YEAR(occurred_on)").
+		Order("YEAR(occurred_on) DESC").
+		Pluck("YEAR(occurred_on)", &years).Error
+	return years, translate(err)
+}
+
+// RecentHospitals 列出家里记录里填过的医院，去掉重复，最近去过的在前。
+func (s *Store) RecentHospitals(ctx context.Context, householdID uint64, limit int) ([]string, error) {
+	var names []string
+	err := s.q(ctx).Model(&model.Record{}).
+		Where("household_id = ? AND hospital <> ''", householdID).
+		Group("hospital").
+		// 每家医院取它最近一次出现的日期来排序；日期相同再看谁的记录更新
+		Order("MAX(occurred_on) DESC, MAX(id) DESC").
+		Limit(limit).
+		Pluck("hospital", &names).Error
+	return names, translate(err)
+}

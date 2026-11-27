@@ -49,6 +49,8 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   titlePlaceholder: string
   /** 疫苗、体检、就诊才显示医院一栏 */
   showHospital: boolean
+  /** 家里记过的医院，最近去过的在前，显示在医院输入框下面，点一下就能填上 */
+  hospitals: string[]
   today: string
   maxDate: string
   canUpload: boolean
@@ -68,6 +70,7 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __onWeightInput(e: InputEvent): void
   __onCostInput(e: InputEvent): void
   __onHospitalInput(e: InputEvent): void
+  __onHospitalPick(e: TapEvent<{ name: string }>): void
   __onNoteInput(e: InputEvent): void
   __onAddPhotos(): Promise<void>
   __onRemovePhoto(e: TapEvent<{ index: number }>): void

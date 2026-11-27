@@ -1,4 +1,5 @@
 import {
+  CostSummary,
   HealthRecord,
   HouseholdDetail,
   Invite,
@@ -57,6 +58,10 @@ export const api = {
   deleteRecord: (id: number) => request<void>('DELETE', `/records/${id}`),
   weights: (petId: number, days = 365) =>
     request<ListResult<WeightPoint>>('GET', `/pets/${petId}/weights${query({ days })}`).then((r) => r.items),
+  /** 一只猫一年的花费，按类型汇总；不传 year 表示今年 */
+  costs: (petId: number, year?: number) => request<CostSummary>('GET', `/pets/${petId}/costs${query({ year })}`),
+  /** 家里记过的医院，最近去过的在前 */
+  hospitals: () => request<ListResult<string>>('GET', '/hospitals').then((r) => r.items),
 
   // ---------- 提醒 ----------
   listReminders: (opts: { status?: ReminderStatus; until?: string }) =>

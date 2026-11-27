@@ -29,6 +29,15 @@ export interface RecentItem {
   dateText: string
 }
 
+/** 7 天内要过生日的猫 */
+export interface BirthdayItem {
+  id: number
+  /** 还有几天，0 是今天，用来排序 */
+  days: number
+  /** 「今天是福仔的 3 岁生日」 */
+  text: string
+}
+
 export interface PageData extends WechatMiniprogram.Page.DataOption {
   loaded: boolean
   greetingText: string
@@ -41,6 +50,7 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   reminders: ReminderItem[]
   recent: RecentItem[]
   quickTypes: { value: RecordType; label: string; icon: string }[]
+  birthdays: BirthdayItem[]
   /** 第一次登录、还没设称呼时，弹窗请用户设一个 */
   profilePrompt: boolean
   myUserId: number
@@ -51,6 +61,7 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __onProfileSave(e: ComponentEvent<{ name: string }>): Promise<void>
   __onProfileSkip(): void
   __onPetTap(e: TapEvent<{ id: number }>): void
+  __onBirthdayTap(e: TapEvent<{ id: number }>): void
   __onOpenPet(): void
   __onAddPet(): void
   __onQuickAdd(e: TapEvent<{ type: RecordType }>): void

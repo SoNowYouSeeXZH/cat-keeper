@@ -46,9 +46,19 @@
       <text class="cell__label">花费(元)</text>
       <input class="cell__value" type="digit" value="{{form.costYuan}}" placeholder="选填" bindinput="__onCostInput" />
     </view>
-    <view wx:if="{{showHospital}}" class="cell">
+    <view wx:if="{{showHospital}}" class="cell {{hospitals.length > 0 ? 'page-record-edit__hospital-cell' : ''}}">
       <text class="cell__label">医院</text>
       <input class="cell__value" value="{{form.hospital}}" placeholder="选填" maxlength="50" bindinput="__onHospitalInput" />
+    </view>
+    <!-- 常去的医院：点一下填进上面的输入框 -->
+    <view wx:if="{{showHospital && hospitals.length > 0}}" class="chips page-record-edit__hospitals">
+      <view
+        wx:for="{{hospitals}}"
+        wx:key="*this"
+        class="chip {{form.hospital === item ? 'chip--active' : ''}}"
+        data-name="{{item}}"
+        bindtap="__onHospitalPick"
+      >{{item}}</view>
     </view>
     <view class="cell cell--top">
       <text class="cell__label">备注</text>

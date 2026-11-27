@@ -142,4 +142,29 @@
     font-size: 26rpx;
     font-weight: 600;
   }
+
+  // 生日：卡片上下的留白收小一些，只有一两行字
+  &__birthday {
+    padding-top: 12rpx;
+    padding-bottom: 12rpx;
+  }
+
+  &__birthday-row {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 16rpx 0;
+  }
+
+  &__birthday-icon {
+    width: 48rpx;
+    height: 48rpx;
+    flex-shrink: 0;
+  }
+
+  &__birthday-text {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+  }
 }

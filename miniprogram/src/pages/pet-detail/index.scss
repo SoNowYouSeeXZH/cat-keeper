@@ -72,4 +72,48 @@
   &__note {
     white-space: pre-wrap;
   }
+
+  // 花费：上面一行总额，下面每种类型一行（图标、名称和金额、比例条）
+  &__cost-total {
+    display: flex;
+    align-items: baseline;
+    gap: 16rpx;
+    margin-bottom: 8rpx;
+  }
+
+  &__cost-amount {
+    font-size: 48rpx;
+    font-weight: 700;
+  }
+
+  &__cost-row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding: 16rpx 0;
+  }
+
+  &__cost-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__cost-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 28rpx;
+  }
+
+  &__cost-bar {
+    height: 12rpx;
+    margin-top: 12rpx;
+    border-radius: 999rpx;
+    background: var(--bg-muted);
+    overflow: hidden;
+  }
+
+  &__cost-fill {
+    height: 100%;
+    border-radius: 999rpx;
+  }
 }

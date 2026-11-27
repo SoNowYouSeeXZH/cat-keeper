@@ -109,7 +109,9 @@ npm test                      # utils/date.ts、utils/format.ts 的单元测试�
 | POST | /pets/:id/archive、/pets/:id/unarchive | 归档（同时取消待办提醒）、取消归档 |
 | GET、POST | /pets/:id/records | 记录列表（`?type=&cursor=&limit=`）、新建（可带 `next_reminder`，以及 `done_reminder_ids`：同一个事务里把这些待办提醒标记为完成） |
 | GET | /pets/:id/weights | 体重点（`?days=365`） |
+| GET | /pets/:id/costs | 一只猫一年的花费（`?year=2026`，不传是今年）：合计、按类型汇总（金额从高到低），以及有花费记录的年份 |
 | GET、PUT、DELETE | /records/:id | 详情、修改（完整表单）、删除 |
+| GET | /hospitals | 家里记过的医院，去掉重复，最近去过的在前（最多 8 家），记一笔时点一下就能填上 |
 | GET、POST | /reminders | 列表（`?status=pending&until=YYYY-MM-DD`）、单独新建 |
 | GET、PUT | /reminders/:id | 详情；PUT 改 `title` 或 `due_on`（只改传了的字段） |
 | POST | /reminders/:id/done、/reminders/:id/cancel | 完成（可带 `record_id`）、取消 |

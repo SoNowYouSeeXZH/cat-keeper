@@ -31,6 +31,16 @@
     text-align: left;
   }
 
+  // 医院输入框下面跟着常去的医院时，分隔线画在这一组的下面，而不是夹在输入框和医院之间
+  &__hospital-cell {
+    border-bottom: none;
+  }
+
+  &__hospitals {
+    padding-bottom: 24rpx;
+    border-bottom: 1rpx solid var(--border-color);
+  }
+
   // 照片九宫格：每行 3 张
   &__photos {
     display: flex;
