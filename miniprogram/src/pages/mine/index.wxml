@@ -103,6 +103,7 @@
   </view>
 
   <profile-sheet
+    id="profile-sheet"
     show="{{nameSheet}}"
     name="{{myName}}"
     desc="家人在成员列表和动态里会看到这个称呼"

@@ -80,6 +80,31 @@ npm test                      # utils/date.ts、utils/format.ts 的单元测试�
 - 只能在同一个 Wi-Fi 下用。正式版的请求只能发到配置过的 HTTPS 域名（要备案），见下面「部署到微信云托管」。
 - 登录失败、后端日志里是 errcode 40164（IP 不在白名单）时，到「开发管理 → 开发设置 → 开发者 ID → IP 白名单」里加上电脑的公网出口 IP，或者关掉白名单。
 
+### 6. 界面自动化测试
+
+用微信官方的 [miniprogram-automator](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/) 通过开发者工具操作小程序，按真实使用顺序走一遍核心流程：
+
+1. 第一次进来设称呼，问候语带上称呼；
+2. 建猫，首页提示快到的生日；
+3. 记一笔驱虫并设下次提醒，首页「待办提醒」出现；
+4. 完成提醒；
+5. 记就诊，再记一笔时出现「常去的医院」；
+6. 猫咪档案的花费卡片；
+7. 用邀请让家人加入，「我的」页有两位家人；
+8. 全程页面脚本没有报错。
+
+准备：MySQL 在跑（`docker compose up -d`）、装了 Go、微信开发者工具已登录，并在「设置 → 安全设置」里打开了**服务端口**。
+
+```bash
+cd miniprogram
+npm run e2e          # 大约 1 分钟，期间别操作开发者工具
+```
+
+- 测试自己起一个后端：端口 8091、数据库 `cat_keeper_e2e`，每次运行用新的身份，不碰开发库，也不用清库。端口被占用时会直接报错，换端口用 `E2E_PORT`。
+- 小程序里的 `wx.request`、`wx.login` 会被临时换掉：请求改发到测试后端，用 `X-Dev-OpenID` 模拟用户，不走真实的微信登录。跑完会把换掉的接口和改过的本地缓存（当前的猫、问过称呼）恢复原样。
+- 两个自动化接口的限制，测试里绕过去了：自定义组件在自动化接口里的标签名是组件路径，要给组件加 `id` 才能选中；`tap` 不会让 `form-type="submit"` 的按钮提交表单，要直接触发表单的 `submit` 事件。
+- 键盘上的微信昵称、分享卡片、订阅授权这几样，开发者工具模拟不了，要在手机上试。
+
 ### 本地开发遇到过的问题
 
 - **8080 端口被占用**：OrbStack 启动时会自动拉起 JustDoIt 的几个容器（`personal-ai-*`），其中 Adminer 占用了 8080，所以本地后端改用 8090。不需要它们时可以 `docker stop personal-ai-backend personal-ai-adminer personal-ai-redis personal-ai-postgres`。

@@ -5,10 +5,12 @@
   "description": "喵管家微信小程序",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\""
+    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
+    "e2e": "node --test --test-concurrency=1 \"e2e/**/*.test.js\""
   },
   "devDependencies": {
     "miniprogram-api-typings": "^4.0.0",
+    "miniprogram-automator": "^0.13.0",
     "miniprogram-ci": "^2.1.31",
     "sass": "^1.102.0",
     "typescript": "^5.9.3"
