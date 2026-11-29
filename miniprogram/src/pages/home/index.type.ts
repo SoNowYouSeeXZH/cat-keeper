@@ -51,17 +51,31 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   recent: RecentItem[]
   quickTypes: { value: RecordType; label: string; icon: string }[]
   birthdays: BirthdayItem[]
+  /** 「小发现」的全部句子（utils/tips.ts 拼好的），一次显示一条 */
+  tips: string[]
+  /** 现在显示的是 tips 里的第几条 */
+  tipIndex: number
+  /** 长按操作的提示（「长按头像，可以…」这类小字），用户长按过一次就不再显示 */
+  petHint: boolean
+  reminderHint: boolean
+  recordHint: boolean
   /** 第一次登录、还没设称呼时，弹窗请用户设一个 */
   profilePrompt: boolean
   myUserId: number
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
+  /** 每次加载加一。异步请求回来时序号已经变了，说明结果已过期，不能覆盖新页面状态 */
+  __loadSeq: number
   __load(): Promise<void>
   __onProfileSave(e: ComponentEvent<{ name: string }>): Promise<void>
   __onProfileSkip(): void
   __onPetTap(e: TapEvent<{ id: number }>): void
+  __onPetLongPress(e: TapEvent<{ id: number }>): Promise<void>
+  __onReminderLongPress(e: TapEvent<{ id: number }>): Promise<void>
+  __onRecentLongPress(e: TapEvent<{ id: number }>): Promise<void>
   __onBirthdayTap(e: TapEvent<{ id: number }>): void
+  __onTipTap(): void
   __onOpenPet(): void
   __onAddPet(): void
   __onQuickAdd(e: TapEvent<{ type: RecordType }>): void

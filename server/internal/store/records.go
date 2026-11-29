@@ -159,6 +159,25 @@ func (s *Store) CostYearsOfPet(ctx context.Context, householdID, petID uint64) (
 	return years, translate(err)
 }
 
+// RecorderCount 是一个人给一只猫记了几笔。
+type RecorderCount struct {
+	UserID uint64
+	Count  int64
+}
+
+// RecordCountsByUser 统计一只猫的记录分别是谁记的、各记了几笔，记得多的在前。
+// 已经离开家庭的人记的记录还留在家里，也算在内。
+func (s *Store) RecordCountsByUser(ctx context.Context, householdID, petID uint64) ([]RecorderCount, error) {
+	var out []RecorderCount
+	err := s.q(ctx).Model(&model.Record{}).
+		Select("created_by AS user_id, COUNT(*) AS count").
+		Where("household_id = ? AND pet_id = ?", householdID, petID).
+		Group("created_by").
+		Order("count DESC, created_by").
+		Scan(&out).Error
+	return out, translate(err)
+}
+
 // RecentHospitals 列出家里记录里填过的医院，去掉重复，最近去过的在前。
 func (s *Store) RecentHospitals(ctx context.Context, householdID uint64, limit int) ([]string, error) {
 	var names []string

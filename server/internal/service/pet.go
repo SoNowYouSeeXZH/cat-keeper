@@ -199,7 +199,7 @@ func (s *PetService) validate(in PetInput) (PetInput, error) {
 		}
 	}
 	if in.AvatarFileID != "" {
-		if err := checkFileID(s.opt.WXEnvID, in.AvatarFileID); err != nil {
+		if err := checkFileID(s.opt, in.AvatarFileID); err != nil {
 			return in, err
 		}
 	}

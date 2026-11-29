@@ -49,6 +49,8 @@ async function startServer() {
     MYSQL_USERNAME: process.env.E2E_MYSQL_USERNAME || 'root',
     MYSQL_PASSWORD: process.env.E2E_MYSQL_PASSWORD || 'catkeeper-dev',
     MYSQL_DATABASE: 'cat_keeper_e2e', // 库不存在时后端会自动创建并迁移
+    // 测试上传的图片放在 server/bin 下（不进代码库），不和开发时存在 data/uploads 里的照片混在一起
+    UPLOAD_DIR: path.join(SERVER_DIR, 'bin/e2e-uploads'),
     // 不开微信登录、不推送消息：测试里的身份用 X-Dev-OpenID 模拟（见 useIdentity）。
     // 显式清空，免得从终端里继承了 .env 的值
     WX_APPID: '',
@@ -77,7 +79,7 @@ function launchMiniProgram() {
 
 /**
  * 让小程序以 openid 的身份请求测试后端。
- * 小程序代码里写的是电脑的局域网地址，并用 wx.login 真实登录。测试时把 wx.request 换掉：
+ * 小程序代码里写的是电脑的局域网地址，并用 wx.login 真实登录。测试时把 wx.request、wx.uploadFile 换掉：
  * 地址换成测试后端，去掉 token，改带 X-Dev-OpenID；/login 换成 /session，再包装成 /login 的响应格式。
  * 这样测试不依赖真实的微信登录，也碰不到开发用的后端和数据。
  *
@@ -116,6 +118,50 @@ async function useIdentity(miniProgram, openid) {
     BASE_URL,
     openid,
   )
+  // 上传图片的 wx.uploadFile 也一样：地址换成测试后端，改带 X-Dev-OpenID
+  await miniProgram.mockWxMethod(
+    'uploadFile',
+    function (options, base, openid) {
+      var self = this
+      var header = Object.assign({}, options.header, { 'X-Dev-OpenID': openid })
+      delete header.Authorization
+      return new Promise(function (resolve, reject) {
+        self.origin({
+          url: options.url.replace(/^https?:\/\/[^/]+/, base),
+          filePath: options.filePath,
+          name: options.name,
+          formData: options.formData,
+          header: header,
+          timeout: options.timeout,
+          success: resolve,
+          fail: reject,
+        })
+      })
+    },
+    BASE_URL,
+    openid,
+  )
+}
+
+// 一张 1×1 的 PNG。开发者工具里的 wx.compressImage 要能真的解码，所以用一张完整的图片，不能只有文件头
+const TINY_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+
+/**
+ * 之后调用 wx.chooseMedia 时，直接当作选了一张图片（选图要在真机上点，测试里点不了）。
+ * 先把图片写进小程序的用户目录，wx.chooseMedia 返回这张图片的路径
+ */
+async function mockChooseImage(miniProgram) {
+  const filePath = await miniProgram.evaluate(function (b64) {
+    var p = wx.env.USER_DATA_PATH + '/e2e-photo.png'
+    wx.getFileSystemManager().writeFileSync(p, b64, 'base64')
+    return p
+  }, TINY_PNG)
+  await miniProgram.mockWxMethod('chooseMedia', {
+    type: 'image',
+    tempFiles: [{ tempFilePath: filePath, size: 70, fileType: 'image' }],
+    errMsg: 'chooseMedia:ok',
+  })
 }
 
 /** 之后弹操作菜单时，直接当作选了第 index 项（不弹出真的菜单） */
@@ -123,9 +169,15 @@ function answerActionSheet(miniProgram, index) {
   return miniProgram.mockWxMethod('showActionSheet', { tapIndex: index, errMsg: 'showActionSheet:ok' })
 }
 
+/** 之后弹确认框时，直接当作点了「确定」（ok 为 true）或「取消」 */
+function answerModal(miniProgram, ok) {
+  return miniProgram.mockWxMethod('showModal', { confirm: ok, cancel: !ok, errMsg: 'showModal:ok' })
+}
+
 /** 测试里替换过的微信接口，跑完都换回原来的 */
 async function restoreWx(miniProgram) {
-  for (const name of ['request', 'login', 'showActionSheet']) {
+  const names = ['request', 'login', 'uploadFile', 'showActionSheet', 'showModal', 'chooseMedia', 'saveImageToPhotosAlbum']
+  for (const name of names) {
     await miniProgram.restoreWxMethod(name)
   }
 }
@@ -181,6 +233,18 @@ function apiCall(openid, method, apiPath, body) {
   })
 }
 
+/** 不带身份 GET 一个地址（比如图片），返回状态码和 Content-Type */
+function fetchHead(url) {
+  return new Promise((resolve, reject) => {
+    http
+      .get(url, (res) => {
+        res.resume()
+        resolve({ status: res.statusCode, type: res.headers['content-type'] || '' })
+      })
+      .on('error', reject)
+  })
+}
+
 /** 今天往后 days 天、再往后 years 年的日期，'YYYY-MM-DD'（按本机时间，和小程序里算「今天」的方式一样） */
 function dateAfter(days, years = 0) {
   const d = new Date()
@@ -196,11 +260,14 @@ module.exports = {
   launchMiniProgram,
   useIdentity,
   answerActionSheet,
+  answerModal,
+  mockChooseImage,
   restoreWx,
   saveStorage,
   waitUntil,
   waitForPage,
   inputByLabel,
   apiCall,
+  fetchHead,
   dateAfter,
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"cat-keeper/server/internal/config"
+	"cat-keeper/server/internal/localfile"
 	"cat-keeper/server/internal/service"
 )
 
@@ -27,8 +28,10 @@ func NewRouter(d Deps) *gin.Engine {
 	}
 	// gin.New() 不带任何默认中间件；日志、错误恢复用我们自己的版本
 	r := gin.New()
+	// 上传图片的接口：请求体上限是图片上限再加 64KB，留给 multipart 表单的分隔符和其他字段
+	larger := map[string]int64{"/api/v1/files": localfile.MaxSize + 64<<10}
 	// 顺序有讲究：RequestLog 在最外层，Recovery 把 panic 转成 500 之后，这次请求仍会被记进日志
-	r.Use(RequestLog(d.Log), Recovery(d.Log), BodyLimit(64<<10)) // 64<<10 = 64×1024 字节
+	r.Use(RequestLog(d.Log), Recovery(d.Log), BodyLimit(64<<10, larger)) // 64<<10 = 64×1024 字节
 
 	// 健康检查故意不查数据库：云托管会频繁调用它，每次都查库的话 MySQL 就没法休眠
 	r.GET("/healthz", func(c *gin.Context) {
@@ -38,6 +41,9 @@ func NewRouter(d Deps) *gin.Engine {
 	h := &api{log: d.Log, svc: d.Svc}
 	// w 是个小工具函数，少写一点重复的 wrap(d.Log, ...)
 	w := func(fn handlerFunc) gin.HandlerFunc { return wrap(d.Log, fn) }
+
+	// 本地存储的图片：不经过 Identity，因为小程序的 <image> 组件加载图片时带不了请求头（原因见 serveFile）
+	r.GET(filesPath+":kind/:name", w(h.serveFile))
 
 	// /login 不经过 Identity：调用它时小程序还没有 token，正是来拿 token 的
 	r.POST("/api/v1/login", w(h.login))
@@ -77,10 +83,12 @@ func NewRouter(d Deps) *gin.Engine {
 	m.POST("/pets/:id/records", w(h.createRecord))
 	m.GET("/pets/:id/weights", w(h.listWeights))
 	m.GET("/pets/:id/costs", w(h.getCosts))
+	m.GET("/pets/:id/stats", w(h.getStats))
 	m.GET("/records/:id", w(h.getRecord))
 	m.PUT("/records/:id", w(h.updateRecord))
 	m.DELETE("/records/:id", w(h.deleteRecord))
 	m.GET("/hospitals", w(h.listHospitals))
+	m.POST("/files", w(h.uploadFile))
 
 	m.GET("/reminders", w(h.listReminders))
 	m.POST("/reminders", w(h.createReminder))

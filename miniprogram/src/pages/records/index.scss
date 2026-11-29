@@ -30,6 +30,11 @@
     font-weight: 600;
   }
 
+  // 「长按一条记录，可以编辑或删除」：筛选条下面、第一个月份上面
+  &__hint {
+    padding: 16rpx var(--page-gutter) 0;
+  }
+
   &__card {
     margin-top: 16rpx;
     padding-top: 12rpx;

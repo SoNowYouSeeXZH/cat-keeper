@@ -13,8 +13,10 @@
 
   &__title {
     margin: 24rpx 0 12rpx;
+    font-family: var(--font-display);
     font-size: 40rpx;
-    font-weight: 700;
+    font-weight: 400;
+    letter-spacing: 1rpx;
   }
 
   &__meta {
@@ -26,6 +28,11 @@
   // 备注可能有换行，保留用户输入的换行
   &__note {
     white-space: pre-wrap;
+  }
+
+  // 「长按可以保存到手机」：卡片标题下面、照片上面
+  &__hint {
+    margin: -4rpx 0 16rpx;
   }
 
   // 照片：每行 3 张，用 calc 算宽度，两个间隙各 16rpx

@@ -9,6 +9,7 @@ import {
   MessagePage,
   Pet,
   PetInput,
+  PetStats,
   RecordInput,
   RecordPage,
   RecordType,
@@ -60,6 +61,8 @@ export const api = {
     request<ListResult<WeightPoint>>('GET', `/pets/${petId}/weights${query({ days })}`).then((r) => r.items),
   /** 一只猫一年的花费，按类型汇总；不传 year 表示今年 */
   costs: (petId: number, year?: number) => request<CostSummary>('GET', `/pets/${petId}/costs${query({ year })}`),
+  /** 首页「小发现」用的统计：记了几笔、谁记得最多、最近一次就诊、今年的花费 */
+  stats: (petId: number) => request<PetStats>('GET', `/pets/${petId}/stats`),
   /** 家里记过的医院，最近去过的在前 */
   hospitals: () => request<ListResult<string>>('GET', '/hospitals').then((r) => r.items),
 

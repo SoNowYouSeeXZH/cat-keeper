@@ -17,16 +17,24 @@
     <!-- 7 天内有猫过生日时提一句，点一下打开它的档案 -->
     <view wx:if="{{birthdays.length > 0}}" class="card page-home__birthday">
       <view wx:for="{{birthdays}}" wx:key="id" class="page-home__birthday-row" data-id="{{item.id}}" bindtap="__onBirthdayTap">
-        <image class="page-home__birthday-icon" src="/assets/emoji/cat-face.png" />
+        <image class="page-home__birthday-icon" src="/assets/icons/cake.svg" />
         <text class="page-home__birthday-text">{{item.text}}</text>
         <text class="cell__arrow">›</text>
       </view>
     </view>
 
-    <!-- 今天要做：今天到期和已经逾期的提醒（全家所有猫的）。点一行弹操作菜单，点「去完成」直接记一笔 -->
+    <!-- 今天要做：今天到期和已经逾期的提醒（全家所有猫的）。点或长按一行弹操作菜单，点「去完成」直接记一笔 -->
     <view wx:if="{{todayItems.length > 0}}" class="card page-home__today">
-      <view class="card__title page-home__today-title">今天要做</view>
-      <view wx:for="{{todayItems}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onTodayTap">
+      <view class="card__title page-home__today-title page-home__list-title">今天要做</view>
+      <view wx:if="{{reminderHint}}" class="hint page-home__list-hint">长按或点一下提醒，可以完成、改日期或取消</view>
+      <view
+        wx:for="{{todayItems}}"
+        wx:key="id"
+        class="page-home__row"
+        data-id="{{item.id}}"
+        bindtap="__onTodayTap"
+        bindlongpress="__onReminderLongPress"
+      >
         <view class="type-icon type-icon--{{item.type}}">
           <image class="type-icon__img" src="{{item.icon}}" />
         </view>
@@ -39,7 +47,7 @@
       </view>
     </view>
 
-    <!-- 猫咪切换：点别的猫切换，点当前的猫打开档案 -->
+    <!-- 猫咪切换：点别的猫切换，点当前的猫打开档案，长按弹出「查看档案 / 编辑资料」 -->
     <scroll-view scroll-x class="page-home__pets">
       <view class="page-home__pets-track">
         <view
@@ -48,6 +56,7 @@
           class="page-home__pet"
           data-id="{{item.id}}"
           bindtap="__onPetTap"
+          bindlongpress="__onPetLongPress"
         >
           <view class="avatar {{item.id === current.id ? 'avatar--active' : ''}}">
             <image wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" class="avatar__img" />
@@ -61,6 +70,7 @@
         </view>
       </view>
     </scroll-view>
+    <view wx:if="{{petHint}}" class="hint page-home__pets-hint">长按头像，可以查看档案或编辑资料</view>
 
     <!-- 当前这只猫的主卡 -->
     <view class="card" bindtap="__onOpenPet">
@@ -91,6 +101,13 @@
       </view>
     </view>
 
+    <!-- 小发现：根据记录算出来的一句话（就诊、体重、年龄、家人、花费），点一下换下一条。每天先显示的那条不一样 -->
+    <view wx:if="{{tips.length > 0}}" class="card page-home__tip" bindtap="__onTipTap">
+      <image class="page-home__tip-icon" src="/assets/icons/paw.svg" />
+      <text class="page-home__tip-text">{{tips[tipIndex]}}</text>
+      <text wx:if="{{tips.length > 1}}" class="page-home__tip-next">换一条</text>
+    </view>
+
     <!-- 快捷记录 -->
     <view class="card">
       <view class="card__title">快捷记录</view>
@@ -106,7 +123,7 @@
 
     <!-- 待办提醒 -->
     <view class="card">
-      <view class="card__title">
+      <view class="card__title page-home__list-title">
         <text>待办提醒</text>
         <view>
           <text class="card__link" bindtap="__onAddReminder">+ 新建</text>
@@ -114,7 +131,16 @@
         </view>
       </view>
       <view wx:if="{{reminders.length === 0}}" class="empty">{{todayItems.length > 0 ? '30 天内没有别的事了' : '30 天内没有要做的事 🎉'}}</view>
-      <view wx:for="{{reminders}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onReminderTap">
+      <!-- 「今天要做」里已经提示过的话，这里就不再重复 -->
+      <view wx:if="{{reminderHint && todayItems.length === 0 && reminders.length > 0}}" class="hint page-home__list-hint">长按或点一下提醒，可以完成、改日期或取消</view>
+      <view
+        wx:for="{{reminders}}"
+        wx:key="id"
+        class="page-home__row"
+        data-id="{{item.id}}"
+        bindtap="__onReminderTap"
+        bindlongpress="__onReminderLongPress"
+      >
         <view class="date-block date-block--{{item.state}}">
           <text class="date-block__month">{{item.month}}</text>
           <text class="date-block__day">{{item.day}}</text>
@@ -129,12 +155,20 @@
 
     <!-- 最近记录 -->
     <view class="card">
-      <view class="card__title">
+      <view class="card__title page-home__list-title">
         <text>最近记录</text>
         <text class="card__link" bindtap="__onViewAllRecords">全部 ›</text>
       </view>
       <view wx:if="{{recent.length === 0}}" class="empty">还没有记录，从上面的快捷记录开始吧</view>
-      <view wx:for="{{recent}}" wx:key="id" class="page-home__row" data-id="{{item.id}}" bindtap="__onRecentTap">
+      <view wx:if="{{recordHint && recent.length > 0}}" class="hint page-home__list-hint">长按一条记录，可以编辑或删除</view>
+      <view
+        wx:for="{{recent}}"
+        wx:key="id"
+        class="page-home__row"
+        data-id="{{item.id}}"
+        bindtap="__onRecentTap"
+        bindlongpress="__onRecentLongPress"
+      >
         <view class="type-icon type-icon--{{item.type}}">
           <image class="type-icon__img" src="{{item.icon}}" />
         </view>

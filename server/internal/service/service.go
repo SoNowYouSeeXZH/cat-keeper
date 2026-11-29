@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"time"
 
+	"cat-keeper/server/internal/localfile"
 	"cat-keeper/server/internal/store"
 	"cat-keeper/server/internal/token"
 )
@@ -14,6 +15,9 @@ type Options struct {
 	Now func() time.Time
 	// WXEnvID 是云托管环境 ID，照片 fileID 必须以 cloud://环境ID. 开头。
 	WXEnvID string
+	// LocalFiles 是服务器本地存放图片的目录（还没开通云存储时用）。
+	// 不为 nil 时可以上传图片，记录照片和头像也接受 local:// 开头的图片；为 nil 表示不开启。
+	LocalFiles *localfile.Store
 	// ReminderTemplateID 是订阅消息模板 ID，为空表示不接受订阅授权上报。
 	ReminderTemplateID string
 	// Files 负责删除云存储文件；为 nil 时只跳过删除。
@@ -35,6 +39,7 @@ type Services struct {
 	Reminders     *ReminderService
 	Subscriptions *SubscriptionService
 	Messages      *MessageService
+	Files         *FileService
 }
 
 // New 创建全部业务服务。
@@ -59,5 +64,6 @@ func New(st *store.Store, opt Options) *Services {
 		Reminders:     reminders,
 		Subscriptions: &SubscriptionService{st: st, opt: opt},
 		Messages:      &MessageService{st: st, opt: opt},
+		Files:         &FileService{opt: opt},
 	}
 }

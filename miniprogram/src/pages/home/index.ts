@@ -4,8 +4,21 @@ import { api } from '../../utils/api'
 import { setTodoBadge, setUnreadBadge } from '../../utils/badge'
 import { addDays, ageLabel, formatDate, greeting, nextBirthday, today } from '../../utils/date'
 import { genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
+import { openRecordActions } from '../../utils/record'
 import { completeReminder, openReminderActions, ReminderItem, toReminderItem } from '../../utils/reminder'
-import { markProfilePrompted, pickCurrentPet, profilePrompted, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
+import { buildTips, dailyTipIndex } from '../../utils/tips'
+import {
+  hintLearned,
+  isCancel,
+  markHintLearned,
+  markProfilePrompted,
+  pickCurrentPet,
+  profilePrompted,
+  setCurrentPetId,
+  showError,
+  showSuccess,
+} from '../../utils/ui'
+import { displayImages } from '../../utils/upload'
 import { BirthdayItem, CurrentPet, PageCustom, PageData } from './index.type'
 
 // 首页列出逾期的和 30 天内到期的提醒
@@ -28,13 +41,13 @@ function upcomingBirthdays(pets: Pet[]): BirthdayItem[] {
   return items.sort((a, b) => a.days - b.days)
 }
 
-/** 主卡上要展示的内容 */
-function toCurrentPet(p: Pet, weights: WeightPoint[]): CurrentPet {
+/** 主卡上要展示的内容。avatar 是已经换成能显示的头像地址（见 displayImage） */
+function toCurrentPet(p: Pet, weights: WeightPoint[], avatar: string): CurrentPet {
   const last = weights[weights.length - 1]
   return {
     id: p.id,
     name: p.name,
-    avatar: p.avatar_file_id,
+    avatar,
     subtitle: [p.breed, genderLabel(p.gender)].filter((s) => s !== '').join(' · '),
     weightText: last ? `${gramsToKg(last.grams)}kg` : '未称重',
     ageText: p.birthday ? ageLabel(p.birthday) : '未填写',
@@ -67,9 +80,16 @@ Page<PageData, PageCustom>({
       { value: 'visit', label: '就诊', icon: typeIcon('visit') },
     ],
     birthdays: [],
+    tips: [],
+    tipIndex: 0,
+    petHint: false,
+    reminderHint: false,
+    recordHint: false,
     profilePrompt: false,
     myUserId: 0,
   },
+
+  __loadSeq: 0,
 
   onShow() {
     this.__load()
@@ -80,8 +100,10 @@ Page<PageData, PageCustom>({
   },
 
   async __load() {
+    const seq = ++this.__loadSeq
     try {
       const [me, pets] = await Promise.all([api.me(), api.listPets()])
+      if (seq !== this.__loadSeq) return
       // 未读消息数只用来更新「我的」tab 的角标，查不到也不影响首页
       api.unreadMessages().then(setUnreadBadge, () => undefined)
       const greetingText = `${greeting()}${me.display_name ? `，${me.display_name}` : ''}`
@@ -89,6 +111,7 @@ Page<PageData, PageCustom>({
       const profilePrompt = me.display_name === '' && !profilePrompted(me.user_id)
       const current = pickCurrentPet(pets)
       if (!current) {
+        if (seq !== this.__loadSeq) return
         setTodoBadge(0)
         this.setData({
           loaded: true,
@@ -99,27 +122,38 @@ Page<PageData, PageCustom>({
           reminders: [],
           recent: [],
           birthdays: [],
+          tips: [],
+          tipIndex: 0,
           profilePrompt,
           myUserId: me.user_id,
         })
         return
       }
-      // 三个请求互不依赖，同时发出
-      const [reminders, page, weights] = await Promise.all([
+      // 四个请求互不依赖，同时发出；头像也同时下载成本地文件（iPhone 上直接显示不了 http 的图片，见 displayImage）。
+      // 统计只用来拼「小发现」，查不到时少说几句（只剩体重和年龄），不影响首页的其他内容
+      const [reminders, page, weights, stats, avatars] = await Promise.all([
         api.listReminders({ until: addDays(today(), REMINDER_DAYS) }),
         api.listRecords(current.id, { limit: 3 }),
         api.weights(current.id, 3650),
+        api.stats(current.id).catch(() => null),
+        displayImages(pets.map((p) => p.avatar_file_id)),
       ])
+      if (seq !== this.__loadSeq) return
       const items: ReminderItem[] = reminders.map(toReminderItem)
       // 今天到期和已经逾期的放进顶部的「今天要做」，以后的留在「待办提醒」里，两处不重复
       const todayItems = items.filter((r) => r.state !== 'later')
       setTodoBadge(todayItems.length)
+      const tips = buildTips(current, weights, stats, today())
+      // 同一只猫刷新时（比如从别的页面回来），停在刚才看的那条；第一次加载或者换了猫，从今天轮到的那条开始
+      const prev = this.data.current
+      const keepTip = prev !== null && prev.id === current.id && this.data.tipIndex < tips.length
       this.setData({
         loaded: true,
         greetingText,
         summaryText: summarize(items),
-        pets: pets.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar_file_id })),
-        current: toCurrentPet(current, weights),
+        pets: pets.map((p, i) => ({ id: p.id, name: p.name, avatar: avatars[i] })),
+        // current 是从 pets 里挑出来的同一个对象，所以能用 indexOf 找到它的头像
+        current: toCurrentPet(current, weights, avatars[pets.indexOf(current)]),
         // 提醒是全家所有猫的，所以每条都带上猫的名字
         todayItems,
         reminders: items.filter((r) => r.state === 'later'),
@@ -131,10 +165,17 @@ Page<PageData, PageCustom>({
           dateText: formatDate(r.occurred_on),
         })),
         birthdays: upcomingBirthdays(pets),
+        tips,
+        tipIndex: keepTip ? this.data.tipIndex : dailyTipIndex(today(), tips.length),
+        // 三种长按各有一行提示，用户长按过一次就不再显示
+        petHint: !hintLearned('pet'),
+        reminderHint: !hintLearned('reminder'),
+        recordHint: !hintLearned('record'),
         profilePrompt,
         myUserId: me.user_id,
       })
     } catch (err) {
+      if (seq !== this.__loadSeq) return
       showError(err)
     }
   },
@@ -172,9 +213,46 @@ Page<PageData, PageCustom>({
     this.__load()
   },
 
+  // 长按猫咪头像：查看档案或编辑资料。不用先切换成当前的猫
+  async __onPetLongPress(e: TapEvent<{ id: number }>) {
+    markHintLearned('pet')
+    this.setData({ petHint: false })
+    const id = e.currentTarget.dataset.id
+    try {
+      const { tapIndex } = await wx.showActionSheet({ itemList: ['查看档案', '编辑资料'] })
+      const page = tapIndex === 0 ? 'pet-detail' : 'pet-edit'
+      wx.navigateTo({ url: `/pages/${page}/index?id=${id}` })
+    } catch (err) {
+      if (!isCancel(err)) showError(err)
+    }
+  },
+
+  // 长按「今天要做」或「待办提醒」里的一条：和点一下一样，弹出完成 / 改日期 / 取消
+  async __onReminderLongPress(e: TapEvent<{ id: number }>) {
+    markHintLearned('reminder')
+    this.setData({ reminderHint: false })
+    const id = e.currentTarget.dataset.id
+    const r = this.data.todayItems.find((x) => x.id === id) || this.data.reminders.find((x) => x.id === id)
+    if (r && (await openReminderActions(r))) this.__load()
+  },
+
+  // 长按「最近记录」里的一条：编辑或删除，删掉后刷新首页
+  async __onRecentLongPress(e: TapEvent<{ id: number }>) {
+    markHintLearned('record')
+    this.setData({ recordHint: false })
+    if (await openRecordActions(e.currentTarget.dataset.id)) this.__load()
+  },
+
   // 点生日那一行，打开这只猫的档案
   __onBirthdayTap(e: TapEvent<{ id: number }>) {
     wx.navigateTo({ url: `/pages/pet-detail/index?id=${e.currentTarget.dataset.id}` })
+  },
+
+  // 点「小发现」换下一条，到最后一条后回到第一条
+  __onTipTap() {
+    const count = this.data.tips.length
+    if (count < 2) return
+    this.setData({ tipIndex: (this.data.tipIndex + 1) % count })
   },
 
   __onOpenPet() {

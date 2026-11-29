@@ -1,6 +1,6 @@
 // 核心流程的界面自动化测试，按真实使用顺序走一遍：
 // 第一次进来设称呼 → 建猫（首页提示生日）→ 记驱虫并设下次提醒 → 完成提醒 → 记就诊（常去的医院）
-// → 猫咪档案的花费 → 邀请家人加入。
+// → 猫咪档案的花费 → 首页小发现 → 记一笔带照片（长按照片保存）→ 长按记录删除 → 邀请家人加入。
 // 运行：npm run e2e（准备工作见 README「界面自动化测试」）。
 const assert = require('node:assert/strict')
 const { after, before, test } = require('node:test')
@@ -20,7 +20,9 @@ before(async () => {
   server = await h.startServer()
   mp = await h.launchMiniProgram()
   mp.on('exception', (err) => exceptions.push(err.message))
-  restoreStorage = await h.saveStorage(mp, ['currentPetId', 'profilePrompted'])
+  restoreStorage = await h.saveStorage(mp, ['currentPetId', 'profilePrompted', 'learnedHints'])
+  // 长按提示「用过一次就不再显示」记在这台设备上，不分用户：先清掉，测试从没长按过的状态开始，跑完再恢复
+  await mp.callWxMethod('removeStorageSync', 'learnedHints')
   await h.useIdentity(mp, OWNER)
 })
 
@@ -122,6 +124,70 @@ test('核心流程', async (t) => {
     assert.equal(cost.totalText, '¥356')
     assert.deepEqual(cost.rows.map((r) => r.label), ['就诊', '体内驱虫'])
     await mp.navigateBack()
+  })
+
+  await t.test('首页小发现：有今天就诊、记了几笔这些句子，点一下换下一条', async () => {
+    const home = await h.waitForPage(mp, 'pages/home/index')
+    // 回到首页会重新加载，等「小发现」里出现今天就诊的那句
+    const tips = await h.waitUntil(async () => {
+      const list = await home.data('tips')
+      return list.indexOf('团子今天看过病，这几天多留意它的状态') >= 0 ? list : null
+    }, '小发现里有今天就诊的那句')
+    // 到这里爸爸记了 3 笔：驱虫、完成提醒时的驱虫、就诊
+    assert.ok(tips.indexOf('你已经给团子记了 3 笔，是个称职的铲屎官') >= 0, `小发现：${tips.join(' / ')}`)
+    const before = await home.data('tipIndex')
+    await (await home.$('.page-home__tip')).tap()
+    await h.waitUntil(async () => (await home.data('tipIndex')) === (before + 1) % tips.length, '点一下换下一条')
+  })
+
+  await t.test('记一笔称重并加一张照片：照片传到测试后端，记录详情里能看到', async () => {
+    await h.mockChooseImage(mp)
+    const edit = await mp.navigateTo(`/pages/record-edit/index?petId=${petId}&type=weight`)
+    await (await h.inputByLabel(edit, '体重(公斤)')).input('4.5')
+    await (await edit.$('.page-record-edit__photo--add')).tap()
+    await h.waitUntil(async () => (await edit.data('photos')).length === 1, '选好的照片出现在表单里')
+    await (await edit.$('.btn--primary')).tap()
+    await h.waitForPage(mp, 'pages/home/index')
+
+    // 保存时照片传到了测试后端：记录里是能直接打开的地址，不登录也能看
+    const page = await h.apiCall(OWNER, 'GET', `/pets/${petId}/records?type=weight&limit=1`)
+    const photo = page.items[0].photos[0]
+    assert.match(photo, /^http:\/\/127\.0\.0\.1:\d+\/files\/records\/[0-9a-f]{32}\.(jpg|png)$/)
+    const res = await h.fetchHead(photo)
+    assert.equal(res.status, 200)
+    assert.match(res.type, /^image\//)
+
+    const detail = await mp.navigateTo(`/pages/record-detail/index?id=${page.items[0].id}`)
+    const record = await h.waitUntil(() => detail.data('record'), '记录详情')
+    assert.deepEqual(record.photos, [photo])
+
+    // 长按照片：菜单里选「保存到手机」。真的保存会弹出系统的保存窗口，这里换成只记下要保存的文件
+    assert.equal(await detail.data('photoHint'), true)
+    await mp.evaluate(() => {
+      getApp().__e2eSavedPhoto = '' // 小程序没重启的话，上次运行留下的值还在，先清掉
+    })
+    await mp.mockWxMethod('saveImageToPhotosAlbum', function (options) {
+      getApp().__e2eSavedPhoto = options.filePath
+      return { errMsg: 'saveImageToPhotosAlbum:ok' }
+    })
+    await h.answerActionSheet(mp, 0)
+    await (await detail.$('.page-record-detail__photo')).longpress()
+    await h.waitUntil(() => mp.evaluate(() => getApp().__e2eSavedPhoto), '长按照片保存到相册')
+    assert.equal(await detail.data('photoHint'), false, '长按过一次，提示就不再显示')
+    await mp.navigateBack()
+  })
+
+  await t.test('长按记录：弹出编辑 / 删除，选删除并确认后列表少一条；长按过一次提示就不再显示', async () => {
+    const page = await mp.switchTab('/pages/records/index')
+    await h.waitUntil(async () => (await page.data('total')) > 0, '记录列表')
+    assert.equal(await page.data('recordHint'), true)
+    const before = await page.data('total')
+    await h.answerActionSheet(mp, 1) // 「删除」
+    await h.answerModal(mp, true) // 确认删除
+    await (await page.$('.page-records__item')).longpress()
+    await h.waitUntil(async () => (await page.data('total')) === before - 1, '删掉一条记录')
+    assert.equal(await page.data('recordHint'), false)
+    await mp.restoreWxMethod('showModal')
   })
 
   await t.test('邀请家人：妈妈用邀请加入后能看到团子，「我的」页有两位家人', async () => {

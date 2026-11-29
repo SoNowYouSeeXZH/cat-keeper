@@ -6,7 +6,7 @@ import { centsToYuan, defaultNextDue, gramsToKg, kgToGrams, RECORD_TYPES, typeLa
 import { requestReminderSubscribe } from '../../utils/subscribe'
 import { theme } from '../../utils/theme'
 import { goBack, isCancel, showError, showSuccess } from '../../utils/ui'
-import { canUploadImages, chooseImages, isUploaded, uploadImage } from '../../utils/upload'
+import { canUploadImages, chooseImages, displayImages, isUploaded, uploadImage } from '../../utils/upload'
 import { PageCustom, PageData } from './index.type'
 
 const MAX_PHOTOS = 9
@@ -20,6 +20,7 @@ Page<PageData, PageCustom>({
     types: RECORD_TYPES,
     form: { type: 'deworm_internal', occurred_on: today(), title: '', weightKg: '', costYuan: '', hospital: '', note: '' },
     photos: [],
+    photoSrcs: [],
     maxPhotos: MAX_PHOTOS,
     next: { enabled: false, due_on: today(), touched: false },
     petReminders: [],
@@ -60,6 +61,8 @@ Page<PageData, PageCustom>({
 
     try {
       const r = await api.getRecord(recordId)
+      // 已有的照片先下载成本地文件再显示：iPhone 上直接显示不了 http 的图片（见 displayImage）
+      const photoSrcs = await displayImages(r.photos)
       this.setData({
         recordId,
         petId: r.pet_id,
@@ -73,6 +76,7 @@ Page<PageData, PageCustom>({
           note: r.note,
         },
         photos: r.photos,
+        photoSrcs,
       })
       this.__applyType(r.type)
     } catch (err) {
@@ -165,28 +169,32 @@ Page<PageData, PageCustom>({
 
   async __onAddPhotos() {
     if (!this.data.canUpload) {
-      wx.showToast({ title: '开发模式下不能上传图片', icon: 'none' })
+      wx.showToast({ title: '暂时不能上传图片', icon: 'none' })
       return
     }
     const left = MAX_PHOTOS - this.data.photos.length
     if (left <= 0) return
     try {
       const paths = await chooseImages(left)
-      this.setData({ photos: this.data.photos.concat(paths) })
+      // 刚选的本地图片，提交用的和显示用的是同一个路径
+      this.setData({ photos: this.data.photos.concat(paths), photoSrcs: this.data.photoSrcs.concat(paths) })
     } catch (err) {
       if (!isCancel(err)) showError(err)
     }
   },
 
-  // 只是从表单里去掉；已上传的照片会在保存成功后由后端从云存储删除
+  // 只是从表单里去掉；已上传的照片会在保存成功后由后端删除。提交用的和显示用的两个列表一起去掉
   __onRemovePhoto(e: TapEvent<{ index: number }>) {
+    const index = e.currentTarget.dataset.index
     const photos = this.data.photos.slice()
-    photos.splice(e.currentTarget.dataset.index, 1)
-    this.setData({ photos })
+    const photoSrcs = this.data.photoSrcs.slice()
+    photos.splice(index, 1)
+    photoSrcs.splice(index, 1)
+    this.setData({ photos, photoSrcs })
   },
 
   __onPreviewPhoto(e: TapEvent<{ index: number }>) {
-    const urls = this.data.photos
+    const urls = this.data.photoSrcs
     wx.previewImage({ urls, current: urls[e.currentTarget.dataset.index] })
   },
 
@@ -219,13 +227,14 @@ Page<PageData, PageCustom>({
 
     this.setData({ saving: true })
     try {
-      // 按顺序上传新选的照片；已经上传过的（cloud://）直接用
+      // 按顺序上传新选的照片；已经上传过的直接用
       const fileIDs: string[] = []
       for (const src of this.data.photos) {
-        fileIDs.push(isUploaded(src) ? src : await uploadImage(src, 'records'))
+        const fileID = isUploaded(src) ? src : await uploadImage(src, 'records')
+        fileIDs.push(fileID)
+        // 每成功一张就保留结果；后续上传失败时重试不会重复上传前面已经完成的照片
+        this.setData({ photos: fileIDs.concat(this.data.photos.slice(fileIDs.length)) })
       }
-      // 换成上传后的 fileID：后面保存失败、再点保存时，不会把同样的照片再传一遍
-      this.setData({ photos: fileIDs })
       const input: RecordInput = {
         type: form.type,
         occurred_on: form.occurred_on,

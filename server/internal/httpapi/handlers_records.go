@@ -32,6 +32,11 @@ type recordRequest struct {
 }
 
 func (r recordRequest) input() service.RecordInput {
+	// 本地图片的地址换回 local:// 的 ID 再交给 service（见 storedFileID）
+	photos := make([]string, len(r.Photos))
+	for i, p := range r.Photos {
+		photos[i] = storedFileID(p)
+	}
 	in := service.RecordInput{
 		Type:            r.Type,
 		OccurredOn:      r.OccurredOn,
@@ -40,7 +45,7 @@ func (r recordRequest) input() service.RecordInput {
 		CostCents:       r.CostCents,
 		Hospital:        r.Hospital,
 		Note:            r.Note,
-		Photos:          r.Photos,
+		Photos:          photos,
 		DoneReminderIDs: r.DoneReminderIDs,
 	}
 	if r.NextReminder != nil {
@@ -59,15 +64,16 @@ type recordDTO struct {
 	CostCents   *uint32    `json:"cost_cents"`
 	Hospital    string     `json:"hospital"`
 	Note        string     `json:"note"`
-	Photos      []string   `json:"photos"`
+	Photos      []string   `json:"photos"` // 云存储的 fileID，或者本地图片能直接显示的地址
 	CreatedBy   uint64     `json:"created_by"`
 	CreatedAt   time.Time  `json:"created_at"`
 }
 
-func toRecordDTO(r *model.Record) recordDTO {
+// toRecordDTO 转成返回给前端的格式。c 用来拼出本地图片的完整地址（见 fileURL）。
+func toRecordDTO(c *gin.Context, r *model.Record) recordDTO {
 	photos := make([]string, 0, len(r.Photos))
 	for _, p := range r.Photos {
-		photos = append(photos, p.FileID)
+		photos = append(photos, fileURL(c, p.FileID))
 	}
 	return recordDTO{
 		ID:          r.ID,
@@ -107,7 +113,7 @@ func (h *api) listRecords(c *gin.Context) error {
 	}
 	items := make([]recordDTO, 0, len(page.Items))
 	for i := range page.Items {
-		items = append(items, toRecordDTO(&page.Items[i]))
+		items = append(items, toRecordDTO(c, &page.Items[i]))
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items, "next_cursor": page.NextCursor})
 	return nil
@@ -127,7 +133,7 @@ func (h *api) createRecord(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusCreated, toRecordDTO(r))
+	c.JSON(http.StatusCreated, toRecordDTO(c, r))
 	return nil
 }
 
@@ -141,7 +147,7 @@ func (h *api) getRecord(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusOK, toRecordDTO(r))
+	c.JSON(http.StatusOK, toRecordDTO(c, r))
 	return nil
 }
 
@@ -159,7 +165,7 @@ func (h *api) updateRecord(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusOK, toRecordDTO(r))
+	c.JSON(http.StatusOK, toRecordDTO(c, r))
 	return nil
 }
 
@@ -233,6 +239,45 @@ func (h *api) getCosts(c *gin.Context) error {
 		years = []int{}
 	}
 	c.JSON(http.StatusOK, costsDTO{Year: sum.Year, TotalCents: sum.TotalCents, Count: sum.Count, ByType: byType, Years: years})
+	return nil
+}
+
+type topRecorderDTO struct {
+	UserID      uint64 `json:"user_id"`
+	DisplayName string `json:"display_name"`
+	IsMe        bool   `json:"is_me"` // 前端用它决定说「你」还是说称呼
+	Count       int64  `json:"count"`
+}
+
+type statsDTO struct {
+	RecordCount   int64           `json:"record_count"`
+	RecorderCount int             `json:"recorder_count"`
+	TopRecorder   *topRecorderDTO `json:"top_recorder"`  // 指针：并列第一、或者这个人已经不在家里时是 null
+	LastVisitOn   *datex.Date     `json:"last_visit_on"` // 指针：没有就诊记录时是 null
+	YearCostCents uint64          `json:"year_cost_cents"`
+}
+
+// getStats 对应 GET /pets/:id/stats：首页「小发现」用的几项统计。
+func (h *api) getStats(c *gin.Context) error {
+	petID, err := pathID(c, "id")
+	if err != nil {
+		return err
+	}
+	a := actorOf(c)
+	st, err := h.svc.Records.Stats(c.Request.Context(), a, petID)
+	if err != nil {
+		return err
+	}
+	out := statsDTO{
+		RecordCount:   st.RecordCount,
+		RecorderCount: st.RecorderCount,
+		LastVisitOn:   st.LastVisitOn,
+		YearCostCents: st.YearCostCents,
+	}
+	if t := st.TopRecorder; t != nil {
+		out.TopRecorder = &topRecorderDTO{UserID: t.UserID, DisplayName: t.DisplayName, IsMe: t.UserID == a.UserID, Count: t.Count}
+	}
+	c.JSON(http.StatusOK, out)
 	return nil
 }
 

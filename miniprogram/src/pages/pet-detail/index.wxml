@@ -2,7 +2,7 @@
   <!-- 顶部大卡：居中的大头像、名字、标签，下面三个数据小块 -->
   <view class="card page-pet-detail__hero">
     <view class="avatar avatar--lg">
-      <image wx:if="{{pet.avatar_file_id}}" class="avatar__img" src="{{pet.avatar_file_id}}" mode="aspectFill" />
+      <image wx:if="{{avatarSrc}}" class="avatar__img" src="{{avatarSrc}}" mode="aspectFill" />
       <image wx:else class="avatar__img--default" src="/assets/emoji/cat-face.png" />
     </view>
     <view class="page-pet-detail__name">{{pet.name}}</view>

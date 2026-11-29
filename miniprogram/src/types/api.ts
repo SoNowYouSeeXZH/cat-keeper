@@ -69,6 +69,7 @@ export interface InvitePreview {
 export interface Pet {
   id: number
   name: string
+  /** 头像：云存储的 fileID（cloud://），或者自己服务器上能直接显示的图片地址；没有头像时是空字符串 */
   avatar_file_id: string
   breed: string
   gender: Gender
@@ -148,6 +149,20 @@ export interface CostSummary {
   by_type: TypeCost[]
   /** 有花费记录的年份，最近的在前 */
   years: number[]
+}
+
+/** GET /pets/:id/stats：首页「小发现」用的几项统计 */
+export interface PetStats {
+  /** 一共记了几笔 */
+  record_count: number
+  /** 有几个人记过，包括已经离开家庭的人 */
+  recorder_count: number
+  /** 记得最多的人；有人并列第一、或者这个人已经不在家里时是 null */
+  top_recorder: { user_id: number; display_name: string; is_me: boolean; count: number } | null
+  /** 最近一次就诊的日期；没有就诊记录时是 null */
+  last_visit_on: string | null
+  /** 今年的花费合计（分） */
+  year_cost_cents: number
 }
 
 export interface Reminder {

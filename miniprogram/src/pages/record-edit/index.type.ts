@@ -38,8 +38,10 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   reminderId: number
   types: TypeOption[]
   form: RecordForm
-  /** 已上传的是 cloud:// fileID，刚选的是本地临时路径 */
+  /** 保存时提交的照片：已上传的地址（cloud:// 或自己服务器上的），或者刚选、还没上传的本地临时路径 */
   photos: string[]
+  /** 页面上显示的照片，和 photos 一一对应：自己服务器上的已经下载成本地文件 */
+  photoSrcs: string[]
   maxPhotos: number
   next: NextReminderForm
   /** 这只猫所有的待办提醒（新建记录时才读取），换类型时从这里重新筛出 doneOptions */

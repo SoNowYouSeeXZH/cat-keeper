@@ -5,7 +5,7 @@
       <image wx:if="{{avatarSrc}}" class="avatar__img" src="{{avatarSrc}}" mode="aspectFill" />
       <image wx:else class="avatar__img--default" src="/assets/emoji/cat-face.png" />
     </view>
-    <text class="muted page-pet-edit__avatar-hint">{{canUpload ? '点击更换照片' : '开发模式下不能上传头像'}}</text>
+    <text class="muted page-pet-edit__avatar-hint">{{canUpload ? '点击更换照片' : '暂时不能上传头像'}}</text>
   </view>
 
   <view class="card">

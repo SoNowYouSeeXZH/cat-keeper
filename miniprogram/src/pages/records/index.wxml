@@ -44,7 +44,9 @@
       <view class="empty-state__desc">{{currentPet.archived ? '' : '点右下角「记一笔」，记下第一次驱虫或称重'}}</view>
     </view>
 
-    <!-- 时间线：按月分组，每条记录左边是类型图标，图标之间用竖线连起来 -->
+    <view wx:if="{{recordHint && total > 0}}" class="hint page-records__hint">长按一条记录，可以编辑或删除</view>
+
+    <!-- 时间线：按月分组，每条记录左边是类型图标，图标之间用竖线连起来。点一下看详情，长按弹出编辑 / 删除 -->
     <view wx:for="{{groups}}" wx:for-item="group" wx:key="month">
       <view class="page-records__month">{{group.month}}</view>
       <view class="card page-records__card">
@@ -54,6 +56,7 @@
           class="page-records__item"
           data-id="{{item.id}}"
           bindtap="__onItemTap"
+          bindlongpress="__onItemLongPress"
         >
           <view class="page-records__axis">
             <view class="type-icon type-icon--{{item.type}}">

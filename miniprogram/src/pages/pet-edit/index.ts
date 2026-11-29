@@ -5,7 +5,7 @@ import { today } from '../../utils/date'
 import { GENDERS } from '../../utils/format'
 import { theme } from '../../utils/theme'
 import { goBack, isCancel, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
-import { canUploadImages, chooseImages, isUploaded, uploadImage } from '../../utils/upload'
+import { canUploadImages, chooseImages, displayImage, isUploaded, uploadImage } from '../../utils/upload'
 import { PageCustom, PageData } from './index.type'
 
 Page<PageData, PageCustom>({
@@ -13,6 +13,7 @@ Page<PageData, PageCustom>({
     petId: 0,
     form: { name: '', breed: '', gender: 'unknown', birthday: '', neutered: false, note: '' },
     avatarSrc: '',
+    avatarFile: '',
     genders: GENDERS,
     today: today(),
     canUpload: canUploadImages(),
@@ -37,7 +38,8 @@ Page<PageData, PageCustom>({
           neutered: pet.neutered,
           note: pet.note,
         },
-        avatarSrc: pet.avatar_file_id,
+        avatarFile: pet.avatar_file_id,
+        avatarSrc: await displayImage(pet.avatar_file_id),
       })
     } catch (err) {
       showError(err)
@@ -69,15 +71,15 @@ Page<PageData, PageCustom>({
     this.setData({ 'form.neutered': e.detail.value })
   },
 
-  // 先只记下本地图片，点保存时才上传：用户中途放弃编辑，就不会在云存储里留下没用的图片
+  // 先只记下本地图片，点保存时才上传：用户中途放弃编辑，就不会在存储里留下没用的图片
   async __onChooseAvatar() {
     if (!this.data.canUpload) {
-      wx.showToast({ title: '开发模式下不能上传图片', icon: 'none' })
+      wx.showToast({ title: '暂时不能上传图片', icon: 'none' })
       return
     }
     try {
       const [path] = await chooseImages(1)
-      if (path) this.setData({ avatarSrc: path })
+      if (path) this.setData({ avatarSrc: path, avatarFile: path })
     } catch (err) {
       if (!isCancel(err)) showError(err)
     }
@@ -92,11 +94,12 @@ Page<PageData, PageCustom>({
     }
     this.setData({ saving: true })
     try {
-      let avatar = this.data.avatarSrc
+      let avatar = this.data.avatarFile
       if (avatar && !isUploaded(avatar)) {
         avatar = await uploadImage(avatar, 'avatars')
-        // 换成上传后的 fileID：保存失败（比如重名）后再点保存，不会把同一张图再传一遍
-        this.setData({ avatarSrc: avatar })
+        // 记下上传后的地址：保存失败（比如重名）后再点保存，不会把同一张图再传一遍。
+        // 页面上继续显示刚选的本地图片（avatarSrc 不变），不用换成网络地址重新加载
+        this.setData({ avatarFile: avatar })
       }
       const input: PetInput = {
         name: f.name,

@@ -73,12 +73,18 @@ export function dueLabel(due: string): { text: string; overdue: boolean } {
   return { text: `逾期 ${-diff} 天`, overdue: true }
 }
 
-/** 年龄：'2岁3个月'、'5个月'、'不到1个月' */
-export function ageLabel(birthday: string): string {
+/** 从 birthday 到 on 这天满了几个月：这个月的生日还没到，这个月就不算 */
+export function ageMonths(birthday: string, on: string): number {
   const [by, bm, bd] = parts(birthday)
-  const [ty, tm, td] = parts(today())
+  const [ty, tm, td] = parts(on)
   let months = (ty - by) * 12 + (tm - bm)
   if (td < bd) months -= 1 // 这个月的生日还没到
+  return months
+}
+
+/** 年龄：'2岁3个月'、'5个月'、'不到1个月' */
+export function ageLabel(birthday: string): string {
+  const months = ageMonths(birthday, today())
   if (months < 1) return '不到1个月'
   const years = Math.floor(months / 12)
   const rest = months % 12

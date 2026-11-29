@@ -15,6 +15,7 @@ import (
 	"cat-keeper/server/internal/config"
 	"cat-keeper/server/internal/db"
 	"cat-keeper/server/internal/httpapi"
+	"cat-keeper/server/internal/localfile"
 	"cat-keeper/server/internal/reminder"
 	"cat-keeper/server/internal/service"
 	"cat-keeper/server/internal/store"
@@ -37,8 +38,8 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("配置有误: %w", err)
 	}
-	if cfg.WXEnvID == "" {
-		log.Warn("未配置 WX_ENV_ID，接口不会接受照片")
+	if cfg.WXEnvID == "" && cfg.UploadDir == "" {
+		log.Warn("未配置 WX_ENV_ID 和 UPLOAD_DIR，接口不会接受照片")
 	}
 	if !cfg.Reminder.Enabled() {
 		log.Warn("未配置 WX_REMINDER_TEMPLATE_ID，提醒不会推送")
@@ -82,6 +83,15 @@ func run(log *slog.Logger) error {
 		opts.Login = wechat.NewSessionClient(cfg.WXAppID, cfg.WXAppSecret)
 		opts.TokenSecret = cfg.SessionSecret
 		log.Info("已开启微信登录：只认 /login 签发的 token，不认 X-WX-OPENID")
+	}
+	// 本地图片存储：还没开通云存储时，照片和头像存在这台电脑的目录里
+	if cfg.UploadDir != "" {
+		files, err := localfile.New(cfg.UploadDir)
+		if err != nil {
+			return err
+		}
+		opts.LocalFiles = files
+		log.Info("已开启本地图片存储", "dir", files.Dir())
 	}
 	svc := service.New(st, opts)
 

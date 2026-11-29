@@ -80,7 +80,7 @@
       <text class="card__link">{{photos.length}}/{{maxPhotos}}</text>
     </view>
     <view class="page-record-edit__photos">
-      <view wx:for="{{photos}}" wx:key="*this" class="page-record-edit__photo">
+      <view wx:for="{{photoSrcs}}" wx:key="*this" class="page-record-edit__photo">
         <image src="{{item}}" mode="aspectFill" class="page-record-edit__photo-img" data-index="{{index}}" bindtap="__onPreviewPhoto" />
         <view class="page-record-edit__photo-remove" data-index="{{index}}" catchtap="__onRemovePhoto">×</view>
       </view>

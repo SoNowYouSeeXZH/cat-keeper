@@ -17,15 +17,19 @@
 
   &__title {
     margin-top: 32rpx;
+    font-family: var(--font-display);
     font-size: 36rpx;
-    font-weight: 600;
+    font-weight: 400;
+    letter-spacing: 1rpx;
   }
 
   &__household {
     margin-top: 8rpx;
-    color: var(--primary-color);
+    color: var(--text-title);
+    font-family: var(--font-display);
     font-size: 44rpx;
-    font-weight: 700;
+    font-weight: 400;
+    letter-spacing: 1rpx;
   }
 
   &__desc {

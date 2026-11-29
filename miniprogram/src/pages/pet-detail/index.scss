@@ -11,8 +11,10 @@
 
   &__name {
     margin-top: 20rpx;
+    font-family: var(--font-display);
     font-size: 44rpx;
-    font-weight: 700;
+    font-weight: 400;
+    letter-spacing: 1rpx;
   }
 
   &__tags {

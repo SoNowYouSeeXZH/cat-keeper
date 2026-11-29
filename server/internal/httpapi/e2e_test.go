@@ -187,6 +187,14 @@ func TestEndToEnd(t *testing.T) {
 	if len(hospitals.Items) != 1 || hospitals.Items[0] != "安安宠物医院" {
 		t.Fatalf("常去的医院不对：%+v", hospitals.Items)
 	}
+	// 首页「小发现」的统计：到这里爸爸一共记了 4 笔（两次驱虫、一次称重、一次就诊），今天看过病
+	var stats statsDTO
+	dad.mustStatus(200, "GET", fmt.Sprintf("/pets/%d/stats", pet.ID), nil, &stats)
+	if stats.RecordCount != 4 || stats.RecorderCount != 1 || stats.YearCostCents != 26800 ||
+		stats.LastVisitOn == nil || !stats.LastVisitOn.Equal(today) ||
+		stats.TopRecorder == nil || !stats.TopRecorder.IsMe || stats.TopRecorder.DisplayName != "爸爸" {
+		t.Fatalf("小发现的统计不对：%+v", stats)
+	}
 
 	// 9. 邀请妈妈加入家庭
 	var inv inviteDTO

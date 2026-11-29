@@ -62,7 +62,9 @@
 
   &__hero-name {
     font-size: 40rpx;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 1rpx;
   }
 
   // 快捷记录：4 个图标平均分布
@@ -91,9 +93,27 @@
     padding: 20rpx 0;
     border-bottom: 1rpx solid var(--border-color);
 
+    // 最后一行不要分隔线，也不要下边距：卡片自己有 32rpx 的内边距，再加上这 20rpx，卡片底下会空出一大块
     &:last-child {
+      padding-bottom: 0;
       border-bottom: none;
     }
+  }
+
+  // 下面放列表行的卡片标题：行自己有 20rpx 的上边距，标题就不再留下边距。
+  // 不然标题和第一行之间要空两份（20 + 20），比卡片四周的留白还大，标题像是和下面的内容分开了
+  &__list-title {
+    margin-bottom: 0;
+  }
+
+  // 卡片标题下面的长按提示，和下面第一行之间的距离由行自己的上边距（20rpx）留出
+  &__list-hint {
+    margin-top: 8rpx;
+  }
+
+  // 头像横排下面的长按提示，和头像左边对齐
+  &__pets-hint {
+    padding: 0 var(--page-gutter) 8rpx;
   }
 
   &__row-body {
@@ -117,6 +137,12 @@
     .page-home__row {
       border-bottom-color: var(--bg-card);
     }
+
+    // 记录类型图标的彩色圆底也会和卡片底色撞色（体检的圆底就是这个浅橙色，放在这里看不出圆），统一改成白底。
+    // 选择器是「.page-home__today 里面的 .type-icon」，比 app.scss 里单个 class 的 .type-icon--checkup 更具体，所以能盖过它
+    .type-icon {
+      background: var(--bg-card);
+    }
   }
 
   &__today-title {
@@ -139,8 +165,9 @@
     border-radius: 999rpx;
     background: var(--primary-color);
     color: var(--text-on-primary);
+    font-family: var(--font-display);
     font-size: 26rpx;
-    font-weight: 600;
+    font-weight: 400;
   }
 
   // 生日：卡片上下的留白收小一些，只有一两行字
@@ -166,5 +193,33 @@
     flex: 1;
     min-width: 0;
     font-weight: 500;
+  }
+
+  // 小发现：和生日那张一样是一行字的小卡片，句子长时折成两行；右边一个「换一条」
+  &__tip {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding-top: 28rpx;
+    padding-bottom: 28rpx;
+  }
+
+  &__tip-icon {
+    width: 48rpx;
+    height: 48rpx;
+    flex-shrink: 0;
+  }
+
+  &__tip-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 28rpx;
+    line-height: 1.5;
+  }
+
+  &__tip-next {
+    flex-shrink: 0;
+    color: var(--primary-color);
+    font-size: 24rpx;
   }
 }

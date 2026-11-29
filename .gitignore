@@ -9,6 +9,9 @@ miniprogram_npm/
 server/bin/
 miniprogram/.test-dist/
 
+# 开发模式下传到电脑上的照片和头像（UPLOAD_DIR 的默认位置）：这是用户数据，要和数据库一起备份，不进代码库
+server/data/
+
 # 微信开发者工具的个人配置（每个人的本地设置不同）
 project.private.config.json
 

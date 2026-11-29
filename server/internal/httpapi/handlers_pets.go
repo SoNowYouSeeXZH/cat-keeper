@@ -26,7 +26,7 @@ type petRequest struct {
 func (r petRequest) input() service.PetInput {
 	return service.PetInput{
 		Name:         r.Name,
-		AvatarFileID: r.AvatarFileID,
+		AvatarFileID: storedFileID(r.AvatarFileID), // 本地图片的地址换回 local:// 的 ID
 		Breed:        r.Breed,
 		Gender:       r.Gender,
 		Birthday:     r.Birthday,
@@ -38,7 +38,7 @@ func (r petRequest) input() service.PetInput {
 type petDTO struct {
 	ID           uint64      `json:"id"`
 	Name         string      `json:"name"`
-	AvatarFileID string      `json:"avatar_file_id"`
+	AvatarFileID string      `json:"avatar_file_id"` // 云存储的 fileID，或者本地图片能直接显示的地址
 	Breed        string      `json:"breed"`
 	Gender       string      `json:"gender"`
 	Birthday     *datex.Date `json:"birthday"`
@@ -48,11 +48,12 @@ type petDTO struct {
 	CreatedAt    time.Time   `json:"created_at"`
 }
 
-func toPetDTO(p *model.Pet) petDTO {
+// toPetDTO 转成返回给前端的格式。c 用来拼出本地图片的完整地址（见 fileURL）。
+func toPetDTO(c *gin.Context, p *model.Pet) petDTO {
 	return petDTO{
 		ID:           p.ID,
 		Name:         p.Name,
-		AvatarFileID: p.AvatarFileID,
+		AvatarFileID: fileURL(c, p.AvatarFileID),
 		Breed:        p.Breed,
 		Gender:       p.Gender,
 		Birthday:     p.Birthday,
@@ -71,7 +72,7 @@ func (h *api) listPets(c *gin.Context) error {
 	}
 	items := make([]petDTO, 0, len(pets))
 	for i := range pets {
-		items = append(items, toPetDTO(&pets[i]))
+		items = append(items, toPetDTO(c, &pets[i]))
 	}
 	c.JSON(http.StatusOK, gin.H{"items": items})
 	return nil
@@ -87,7 +88,7 @@ func (h *api) createPet(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusCreated, toPetDTO(p))
+	c.JSON(http.StatusCreated, toPetDTO(c, p))
 	return nil
 }
 
@@ -101,7 +102,7 @@ func (h *api) getPet(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusOK, toPetDTO(p))
+	c.JSON(http.StatusOK, toPetDTO(c, p))
 	return nil
 }
 
@@ -119,7 +120,7 @@ func (h *api) updatePet(c *gin.Context) error {
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusOK, toPetDTO(p))
+	c.JSON(http.StatusOK, toPetDTO(c, p))
 	return nil
 }
 
@@ -144,6 +145,6 @@ func (h *api) changeArchive(c *gin.Context, fn func(context.Context, service.Act
 	if err != nil {
 		return err
 	}
-	c.JSON(http.StatusOK, toPetDTO(p))
+	c.JSON(http.StatusOK, toPetDTO(c, p))
 	return nil
 }

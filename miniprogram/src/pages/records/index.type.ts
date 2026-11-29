@@ -38,6 +38,8 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   finished: boolean
   /** 列表加载完成前不显示空状态，避免闪一下「还没有记录」 */
   loaded: boolean
+  /** 列表上方显示「长按一条记录，可以编辑或删除」，用户长按过一次记录后不再显示 */
+  recordHint: boolean
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
@@ -50,6 +52,7 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __onPetTap(e: TapEvent<{ id: number }>): void
   __onFilterTap(e: TapEvent<{ value: RecordType | '' }>): void
   __onItemTap(e: TapEvent<{ id: number }>): void
+  __onItemLongPress(e: TapEvent<{ id: number }>): Promise<void>
   __onAdd(): void
   __onAddPet(): void
 }

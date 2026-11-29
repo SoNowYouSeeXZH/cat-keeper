@@ -7,6 +7,7 @@ page {
   --primary-color: #f07c3c;
   --primary-dark: #d9672a; // 主按钮按下时
   --primary-light: #fde7d8;
+  --text-title: #735548; // 浅色背景上的标题色：柔和的奶咖棕
   --text-primary: #2b2420;
   --text-secondary: #8a8079;
   --text-placeholder: #bdb3ab;
@@ -44,8 +45,13 @@ page {
   --btn-height: 96rpx;
   --save-bar-height: 144rpx; // 底部保存栏高度（按钮 96 + 上下各 24），不含 iPhone 底部安全区
 
+  // 正文继续使用系统字体，展示文字由 app.ts 异步加载珠圆体。
+  --font-body: "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-display: "CatKeeperRound", "PingFang SC", "Hiragino Sans GB", sans-serif;
+
   background-color: var(--bg-page);
   color: var(--text-primary);
+  font-family: var(--font-body);
   font-size: 30rpx;
   line-height: 1.5;
 }
@@ -63,6 +69,21 @@ page {
   font-size: 26rpx;
 }
 
+// 珠圆体只用于标题和关键动作，记录正文、表单和数据保持系统字体的清晰度。
+.page-title,
+.page-home__hero-name,
+.page-pet-detail__name,
+.page-record-detail__title,
+.page-invite__title,
+.page-invite__household,
+.page-mine__family-name,
+.empty-state__title {
+  color: var(--text-title);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 1rpx;
+}
+
 .muted {
   color: var(--text-secondary);
   font-size: 26rpx;
@@ -70,6 +91,12 @@ page {
 
 .placeholder {
   color: var(--text-placeholder);
+}
+
+// 长按快捷操作的提示：一行浅色小字。用户长按过一次就不再显示（见 utils/ui.ts 的 hintLearned）
+.hint {
+  color: var(--text-secondary);
+  font-size: 24rpx;
 }
 
 // ---------- 卡片 ----------
@@ -117,8 +144,9 @@ button.btn {
   margin: 24rpx var(--page-gutter);
   padding: 0 32rpx;
   border-radius: 999rpx;
+  font-family: var(--font-display);
   font-size: 32rpx;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1;
 
   // 去掉小程序 button 自带的边框（画在 ::after 伪元素上）
@@ -469,7 +497,8 @@ $record-types: vaccine, deworm_internal, deworm_external, weight, checkup, visit
   border-radius: 999rpx;
   background: var(--primary-color);
   color: var(--text-on-primary);
+  font-family: var(--font-display);
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 400;
   box-shadow: 0 8rpx 24rpx var(--shadow-color);
 }

@@ -4,7 +4,9 @@ import { api } from '../../utils/api'
 import { refreshBadges } from '../../utils/badge'
 import { dateBlock, monthLabel } from '../../utils/date'
 import { centsToYuan, gramsToKg, RECORD_TYPES, typeIcon, typeLabel } from '../../utils/format'
-import { getCurrentPetId, pickCurrentPet, setCurrentPetId, showError } from '../../utils/ui'
+import { openRecordActions } from '../../utils/record'
+import { getCurrentPetId, hintLearned, markHintLearned, pickCurrentPet, setCurrentPetId, showError } from '../../utils/ui'
+import { displayImages } from '../../utils/upload'
 import { PageCustom, PageData, RecordGroup, RecordItem } from './index.type'
 
 const PAGE_SIZE = 20
@@ -33,6 +35,18 @@ function toItem(r: HealthRecord): RecordItem {
     thumb: r.photos[0] || '',
     photoCount: r.photos.length,
   }
+}
+
+/**
+ * 接口返回的一页记录转成时间线上的条目。缩略图先下载成本地文件再显示：iPhone 上直接显示不了 http 的图片（见 displayImage）
+ */
+async function toItems(records: HealthRecord[]): Promise<RecordItem[]> {
+  const items = records.map(toItem)
+  const thumbs = await displayImages(items.map((item) => item.thumb))
+  items.forEach((item, i) => {
+    item.thumb = thumbs[i] // items 是刚 map 出来的新对象，直接改不影响别的地方
+  })
+  return items
 }
 
 /**
@@ -65,6 +79,7 @@ Page<PageData, PageCustom>({
     loading: false,
     finished: false,
     loaded: false,
+    recordHint: false,
   },
 
   // 只在逻辑里用、不参与渲染，所以挂在页面实例上，不放进 data
@@ -103,7 +118,8 @@ Page<PageData, PageCustom>({
       // 还是同一只猫就在后台刷新；换了猫（包括第一次进来）才清空列表
       const prev = this.data.currentPet
       const samePet = prev !== null && current !== null && prev.id === current.id
-      this.setData({ pets, currentPet: current })
+      // 首页「最近记录」里长按过，这里的提示也不再显示：两处是同一种长按
+      this.setData({ pets, currentPet: current, recordHint: !hintLearned('record') })
       await this.__reload(!samePet)
     } catch (err) {
       showError(err)
@@ -132,9 +148,10 @@ Page<PageData, PageCustom>({
         // 加载和现在一样多的条数（清空后是一页），后台刷新后列表不会变短
         limit: Math.min(Math.max(this.data.total, PAGE_SIZE), MAX_PAGE_SIZE),
       })
+      const items = await toItems(page.items)
       if (seq !== this.__seq) return // 请求期间又开始了新的加载，以新的为准
       this.setData({
-        groups: appendToGroups([], page.items.map(toItem)),
+        groups: appendToGroups([], items),
         total: page.items.length,
         cursor: page.next_cursor,
         finished: page.next_cursor === '',
@@ -161,11 +178,12 @@ Page<PageData, PageCustom>({
         cursor,
         limit: PAGE_SIZE,
       })
+      const items = await toItems(page.items)
       // 请求期间列表重新加载过、末尾也变了，这一页接不到新列表后面，丢掉。
       // 不用改 loading：重新加载完成时已经改过了，之后可能又有新的下一页请求在进行
       if (seq !== this.__seq || cursor !== this.data.cursor) return
       this.setData({
-        groups: appendToGroups(this.data.groups, page.items.map(toItem)),
+        groups: appendToGroups(this.data.groups, items),
         total: this.data.total + page.items.length,
         cursor: page.next_cursor,
         finished: page.next_cursor === '',
@@ -194,6 +212,13 @@ Page<PageData, PageCustom>({
 
   __onItemTap(e: TapEvent<{ id: number }>) {
     wx.navigateTo({ url: `/pages/record-detail/index?id=${e.currentTarget.dataset.id}` })
+  },
+
+  // 长按一条记录：编辑或删除，不用先点进详情页。删掉后后台刷新列表
+  async __onItemLongPress(e: TapEvent<{ id: number }>) {
+    markHintLearned('record')
+    this.setData({ recordHint: false })
+    if (await openRecordActions(e.currentTarget.dataset.id)) this.__reload(false)
   },
 
   __onAdd() {

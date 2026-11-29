@@ -42,3 +42,30 @@ func TestLoadWXLogin(t *testing.T) {
 		})
 	}
 }
+
+// 本地图片存储目录：dev 不配置时有默认值，prod 不配置就不开启，配置了就用配置的
+func TestLoadUploadDir(t *testing.T) {
+	t.Setenv("PORT", "8090")
+	t.Setenv("MYSQL_ADDRESS", "127.0.0.1:3307")
+	t.Setenv("MYSQL_USERNAME", "root")
+	t.Setenv("MYSQL_DATABASE", "cat_keeper")
+	t.Setenv("WX_MINIPROGRAM_STATE", "trial")
+	t.Setenv("WX_APPSECRET", "")
+
+	cases := []struct{ env, dir, want string }{
+		{"dev", "", "data/uploads"},
+		{"prod", "", ""},
+		{"prod", "/srv/uploads", "/srv/uploads"},
+	}
+	for _, tc := range cases {
+		t.Setenv("APP_ENV", tc.env)
+		t.Setenv("UPLOAD_DIR", tc.dir)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.UploadDir != tc.want {
+			t.Fatalf("APP_ENV=%s、UPLOAD_DIR=%q 时 UploadDir = %q，期望 %q", tc.env, tc.dir, cfg.UploadDir, tc.want)
+		}
+	}
+}

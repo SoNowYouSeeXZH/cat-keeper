@@ -5,21 +5,22 @@ export interface TypeOption {
   value: RecordType
   label: string
   /**
-   * 图标图片的路径（以 / 开头表示从小程序根目录 src/ 算起）。图片来自 Microsoft Fluent Emoji 3D，MIT 许可。
-   * 颜色不放在这里：wxml 用 type-icon--{{type}} 这样的 class 给图标加彩色圆底，颜色在 app.scss 里
+   * 图标的路径（以 / 开头表示从小程序根目录 src/ 算起）。图标来自 Phosphor Icons 的双色（duotone）风格，MIT 许可，
+   * 颜色已经写进了 SVG 文件，和 app.scss 里这种类型的颜色一致。
+   * 圆底的颜色不放在这里：wxml 用 type-icon--{{type}} 这样的 class 给图标加浅色圆底，颜色在 app.scss 里
    */
   icon: string
 }
 
 /** 记录类型，按常用程度排序 */
 export const RECORD_TYPES: TypeOption[] = [
-  { value: 'deworm_internal', label: '体内驱虫', icon: '/assets/emoji/pill.png' },
-  { value: 'deworm_external', label: '体外驱虫', icon: '/assets/emoji/shield.png' },
-  { value: 'vaccine', label: '疫苗', icon: '/assets/emoji/syringe.png' },
-  { value: 'weight', label: '称重', icon: '/assets/emoji/scale.png' },
-  { value: 'checkup', label: '体检', icon: '/assets/emoji/stethoscope.png' },
-  { value: 'visit', label: '就诊', icon: '/assets/emoji/hospital.png' },
-  { value: 'other', label: '其他', icon: '/assets/emoji/memo.png' },
+  { value: 'deworm_internal', label: '体内驱虫', icon: '/assets/icons/type-deworm_internal.svg' },
+  { value: 'deworm_external', label: '体外驱虫', icon: '/assets/icons/type-deworm_external.svg' },
+  { value: 'vaccine', label: '疫苗', icon: '/assets/icons/type-vaccine.svg' },
+  { value: 'weight', label: '称重', icon: '/assets/icons/type-weight.svg' },
+  { value: 'checkup', label: '体检', icon: '/assets/icons/type-checkup.svg' },
+  { value: 'visit', label: '就诊', icon: '/assets/icons/type-visit.svg' },
+  { value: 'other', label: '其他', icon: '/assets/icons/type-other.svg' },
 ]
 
 export function typeLabel(type: string): string {
@@ -27,10 +28,10 @@ export function typeLabel(type: string): string {
   return found ? found.label : '其他'
 }
 
-/** 类型图标的图片路径 */
+/** 类型图标的路径 */
 export function typeIcon(type: string): string {
   const found = RECORD_TYPES.find((t) => t.value === type)
-  return found ? found.icon : '/assets/emoji/memo.png'
+  return found ? found.icon : '/assets/icons/type-other.svg'
 }
 
 /**

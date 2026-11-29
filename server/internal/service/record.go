@@ -313,6 +313,69 @@ func (s *RecordService) Hospitals(ctx context.Context, a Actor) ([]string, error
 	return names, nil
 }
 
+// PetStats 是首页「小发现」要用的几项统计。体重趋势和年龄前端用已有的数据自己算，不放在这里。
+type PetStats struct {
+	RecordCount   int64        // 一共记了几笔
+	RecorderCount int          // 有几个人记过，包括已经离开家庭的人
+	TopRecorder   *TopRecorder // 记得最多的人；有人并列第一、或者这个人已经不在家里时是 nil
+	LastVisitOn   *datex.Date  // 最近一次就诊的日期；没有就诊记录时是 nil
+	YearCostCents uint64       // 今年（北京时间）的花费合计
+}
+
+// TopRecorder 是给这只猫记得最多的家人。
+type TopRecorder struct {
+	UserID      uint64
+	DisplayName string
+	Count       int64
+}
+
+// Stats 汇总一只猫的几项统计，给首页的「小发现」拼句子用。已归档的猫也能看。
+func (s *RecordService) Stats(ctx context.Context, a Actor, petID uint64) (PetStats, error) {
+	if _, err := s.pets.Get(ctx, a, petID); err != nil {
+		return PetStats{}, err
+	}
+	counts, err := s.st.RecordCountsByUser(ctx, a.HouseholdID, petID)
+	if err != nil {
+		return PetStats{}, fmt.Errorf("统计记录人: %w", err)
+	}
+	stats := PetStats{RecorderCount: len(counts)}
+	for _, c := range counts {
+		stats.RecordCount += c.Count
+	}
+	// 只有一个人记过，或者第一名比第二名多，才说谁「记得最多」；并列第一时不挑某一个人。
+	// || 是短路求值：只有一个人时不会去读 counts[1]，不会越界
+	if len(counts) > 0 && (len(counts) == 1 || counts[0].Count > counts[1].Count) {
+		m, err := s.st.MemberInHousehold(ctx, a.HouseholdID, counts[0].UserID)
+		switch {
+		case err == nil:
+			stats.TopRecorder = &TopRecorder{UserID: m.UserID, DisplayName: m.DisplayName, Count: counts[0].Count}
+		case !errors.Is(err, store.ErrNotFound):
+			return PetStats{}, fmt.Errorf("查询记录人 %d: %w", counts[0].UserID, err)
+		}
+		// 查不到说明这个人已经离开家庭，不点他的名，TopRecorder 留空
+	}
+
+	// 最近一次就诊：复用记录列表的查询，只按类型筛、取第一条（列表本来就是日期倒序）
+	visits, err := s.st.RecordsOfPet(ctx, a.HouseholdID, petID, model.TypeVisit, nil, 1)
+	if err != nil {
+		return PetStats{}, fmt.Errorf("查询最近一次就诊: %w", err)
+	}
+	if len(visits) > 0 {
+		stats.LastVisitOn = &visits[0].OccurredOn
+	}
+
+	// 今年的花费：和花费卡片用同一个按类型汇总的查询，再把各类型加起来
+	from := datex.New(datex.Today(s.opt.Now()).Year(), time.January, 1)
+	byType, err := s.st.CostsOfPet(ctx, a.HouseholdID, petID, from, from.AddYears(1))
+	if err != nil {
+		return PetStats{}, fmt.Errorf("汇总今年的花费: %w", err)
+	}
+	for _, c := range byType {
+		stats.YearCostCents += c.TotalCents
+	}
+	return stats, nil
+}
+
 // attachPhotos 给一批记录填上照片。直接修改切片里的元素，所以用下标遍历而不是 for _, r := range
 // （range 拿到的 r 是元素的副本，改它不会影响切片里的数据）。
 func (s *RecordService) attachPhotos(ctx context.Context, rs []model.Record) error {
@@ -373,7 +436,7 @@ func (s *RecordService) validate(in RecordInput) (RecordInput, error) {
 	}
 	seen := make(map[string]bool, len(in.Photos))
 	for _, id := range in.Photos {
-		if err := checkFileID(s.opt.WXEnvID, id); err != nil {
+		if err := checkFileID(s.opt, id); err != nil {
 			return in, err
 		}
 		if seen[id] {

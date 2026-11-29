@@ -12,7 +12,7 @@ export const config = {
    * 换了网络 IP 会变，用 `ipconfig getifaddr en0` 查。手机要和电脑连同一个 Wi-Fi，
    * 预览时还要在小程序右上角「··· → 开发调试」里打开调试，否则微信会校验域名，请求会被拦掉。
    */
-  devBaseUrl: 'http://192.168.5.16:8090',
+  devBaseUrl: 'http://192.168.5.12:8090',
   /**
    * 开发模式下怎么确定「你是谁」：
    * - true：用 wx.login 换真实的微信身份，每个人是自己的账号。体验版给家人用时打开；后端要配置 WX_APPSECRET。
@@ -22,7 +22,7 @@ export const config = {
   /** 模拟身份时默认的用户（devWxLogin 为 false 时才用到） */
   devOpenId: 'dev-owner',
 
-  /** 云托管环境 ID。为空时不初始化云能力，也不能上传图片 */
+  /** 云托管环境 ID。为空时不初始化云能力；开发模式下图片改传到自己的服务器（存在电脑上） */
   envId: '',
   /** 云托管服务名，和控制台里的服务名一致 */
   serviceName: 'cat-keeper-api',

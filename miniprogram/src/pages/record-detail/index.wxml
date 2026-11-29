@@ -36,15 +36,17 @@
       <text>照片</text>
       <text class="card__link">{{record.photos.length}} 张</text>
     </view>
+    <view wx:if="{{photoHint}}" class="hint page-record-detail__hint">点一下放大，长按可以保存到手机</view>
     <view class="page-record-detail__photos">
       <image
-        wx:for="{{record.photos}}"
+        wx:for="{{photoSrcs}}"
         wx:key="*this"
         src="{{item}}"
         mode="aspectFill"
         class="page-record-detail__photo"
         data-index="{{index}}"
         bindtap="__onPreview"
+        bindlongpress="__onPhotoLongPress"
       />
     </view>
   </view>

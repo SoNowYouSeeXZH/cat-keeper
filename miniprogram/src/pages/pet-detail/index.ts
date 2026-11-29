@@ -4,6 +4,7 @@ import { api } from '../../utils/api'
 import { ageLabel, dueLabel, formatDate, today } from '../../utils/date'
 import { centsToYuan, genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
 import { confirm, isCancel, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
+import { displayImage } from '../../utils/upload'
 import { CostView, PageCustom, PageData, UpcomingItem } from './index.type'
 
 // 「接下来」只看这三种有固定周期的事
@@ -56,6 +57,7 @@ Page<PageData, PageCustom>({
   data: {
     petId: 0,
     pet: null,
+    avatarSrc: '',
     genderText: '',
     ageText: '',
     weightText: '',
@@ -88,8 +90,11 @@ Page<PageData, PageCustom>({
         api.costs(petId, costYear).catch(() => null),
       ])
       const last = weights[weights.length - 1]
+      // 头像先下载成本地文件再显示：iPhone 上直接显示不了 http 的图片（见 displayImage）
+      const avatarSrc = await displayImage(pet.avatar_file_id)
       this.setData({
         pet,
+        avatarSrc,
         weights,
         genderText: genderLabel(pet.gender),
         ageText: pet.birthday ? ageLabel(pet.birthday) : '未填写',

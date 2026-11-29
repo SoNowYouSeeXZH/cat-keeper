@@ -32,6 +32,10 @@ type Config struct {
 	Reminder         ReminderTemplate // 「待办提醒」订阅消息模板
 	MiniprogramState string           // 点开订阅消息时打开哪个版本：developer / trial / formal
 
+	// UploadDir 是本地图片存储目录：还没开通云存储、用自己的电脑当服务器时，照片和头像存在这里。
+	// 为空表示不开启。dev 环境不配置时默认是 data/uploads（相对启动目录，一般是 server/）
+	UploadDir string
+
 	// 微信登录，用在自建服务器模式（比如用自己的电脑当服务器给体验版用）：
 	// 小程序用 wx.login 拿到 code，服务器拿 AppID + AppSecret 调 code2Session 换出 openid，再签发 token。
 	// 部署到云托管时不用配：callContainer 的请求里，微信网关已经带上了 openid。
@@ -84,6 +88,7 @@ func Load() (Config, error) {
 			KeyPet:   getenv("WX_REMINDER_KEY_PET", "thing3"),
 		},
 		MiniprogramState: getenv("WX_MINIPROGRAM_STATE", "formal"),
+		UploadDir:        os.Getenv("UPLOAD_DIR"),
 		WXAppID:          os.Getenv("WX_APPID"),
 		WXAppSecret:      os.Getenv("WX_APPSECRET"),
 		SessionSecret:    os.Getenv("SESSION_SECRET"),
@@ -91,6 +96,10 @@ func Load() (Config, error) {
 
 	if cfg.Env != EnvDev && cfg.Env != EnvProd {
 		problems = append(problems, fmt.Errorf("APP_ENV 只能是 dev 或 prod，现在是 %q", cfg.Env))
+	}
+	// 本地开发默认开启本地图片存储，不用额外配置。云托管（prod）上默认不开：容器重启后本地文件就没了，要用云存储
+	if cfg.UploadDir == "" && cfg.Env == EnvDev {
+		cfg.UploadDir = "data/uploads"
 	}
 
 	portText := getenv("PORT", "8080")

@@ -38,8 +38,33 @@ export function markProfilePrompted(userId: number): void {
   wx.setStorageSync(PROFILE_PROMPTED_KEY, userId)
 }
 
+const LEARNED_HINTS_KEY = 'learnedHints'
+
+/** 几种长按快捷操作：长按记录、长按猫咪头像、长按提醒、长按照片 */
+export type LongPressHint = 'record' | 'pet' | 'reminder' | 'photo'
+
+/**
+ * 长按是看不见的操作，所以列表旁边先显示一行小字告诉用户「长按可以…」。
+ * 用户长按过一次就说明学会了，这行提示以后不再显示。每种长按分开记，存在本地缓存里（一个数组）
+ */
+export function hintLearned(hint: LongPressHint): boolean {
+  const saved: unknown = wx.getStorageSync(LEARNED_HINTS_KEY)
+  return Array.isArray(saved) && saved.indexOf(hint) >= 0
+}
+
+export function markHintLearned(hint: LongPressHint): void {
+  if (hintLearned(hint)) return
+  const saved: unknown = wx.getStorageSync(LEARNED_HINTS_KEY)
+  // 用 concat 而不是数组展开 [...saved, hint]：原因见 README「本地开发遇到过的问题」
+  wx.setStorageSync(LEARNED_HINTS_KEY, (Array.isArray(saved) ? saved : []).concat([hint]))
+}
+
 /** 弹出错误提示。业务错误显示后端给的中文提示，其他错误显示通用提示 */
 export function showError(err: unknown): void {
+  if (!(err instanceof ApiError)) {
+    // 通用提示看不出原因：把原始错误打到控制台，开发者工具里能看到是哪个微信接口、因为什么失败的
+    console.error('出错了', err)
+  }
   const message = err instanceof ApiError ? err.message : '出错了，请稍后再试'
   wx.showToast({ title: message, icon: 'none', duration: 2500 })
 }

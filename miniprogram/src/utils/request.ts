@@ -153,6 +153,46 @@ export async function request<T>(method: HttpMethod, path: string, data?: object
   return unwrap<T>(res)
 }
 
+/** 能解析成 JSON 就解析，不能就原样返回（比如出错时服务器返回的不是 JSON） */
+function parseJSON(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch (err) {
+    return text
+  }
+}
+
+/**
+ * 用 wx.uploadFile 把一个本地文件传到自己的服务器（multipart 表单，文件字段名是 file）。
+ * 只在开发模式下用：云托管模式下图片传到云存储（wx.cloud.uploadFile），不经过我们的接口。
+ */
+function sendFile(path: string, filePath: string, formData: WechatMiniprogram.IAnyObject): Promise<RawResponse> {
+  return new Promise<RawResponse>((resolve, reject) => {
+    wx.uploadFile({
+      url: `${config.devBaseUrl}/api/v1${path}`,
+      filePath,
+      name: 'file',
+      formData,
+      header: devHeader(),
+      timeout: 60000, // 图片比普通请求大，手机网络慢时要多等一会儿
+      // 和 wx.request 不一样，uploadFile 拿到的 data 是字符串，要自己解析成 JSON
+      success: (res) => resolve({ statusCode: res.statusCode, data: parseJSON(res.data) }),
+      fail: () => reject(new ApiError(0, 'NETWORK', NETWORK_MESSAGE)),
+    })
+  })
+}
+
+/** 上传文件：和 request 一样，先确保已登录，收到 401 时重新登录并重试一次 */
+export async function upload<T>(path: string, filePath: string, formData: WechatMiniprogram.IAnyObject): Promise<T> {
+  await ensureSession()
+  let res = await sendFile(path, filePath, formData)
+  if (res.statusCode === 401) {
+    await ensureSession(true)
+    res = await sendFile(path, filePath, formData)
+  }
+  return unwrap<T>(res)
+}
+
 /** 拼查询参数，值为 undefined 或空字符串的参数会被跳过 */
 export function query(params: { [key: string]: string | number | undefined }): string {
   const parts: string[] = []

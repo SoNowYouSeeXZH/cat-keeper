@@ -54,11 +54,16 @@ func RequestLog(log *slog.Logger) gin.HandlerFunc {
 	}
 }
 
-// BodyLimit 限制请求体大小。接口只收 JSON（照片走云存储，不经过接口），64KB 绰绰有余；
+// BodyLimit 限制请求体大小。普通接口只收 JSON，maxBytes（64KB）绰绰有余；上传图片的接口在 larger 里按路由单独放宽。
 // 超过时读取请求体会出错，bindJSON 会返回 400。这样一个超大的请求就占不满服务器内存。
-func BodyLimit(maxBytes int64) gin.HandlerFunc {
+// 全局中间件里也能用 c.FullPath()：Gin 先匹配好路由，再依次执行中间件和 handler。
+func BodyLimit(maxBytes int64, larger map[string]int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBytes)
+		limit := maxBytes
+		if n, ok := larger[c.FullPath()]; ok {
+			limit = n
+		}
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
 		c.Next()
 	}
 }

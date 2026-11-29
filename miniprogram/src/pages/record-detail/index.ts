@@ -2,7 +2,9 @@ import { TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
 import { formatDate } from '../../utils/date'
 import { centsToYuan, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
-import { confirm, goBack, showError, showSuccess } from '../../utils/ui'
+import { confirmDeleteRecord } from '../../utils/record'
+import { goBack, hintLearned, isCancel, markHintLearned, showError, showSuccess } from '../../utils/ui'
+import { displayImages, saveImageToAlbum } from '../../utils/upload'
 import { PageCustom, PageData } from './index.type'
 
 Page<PageData, PageCustom>({
@@ -17,6 +19,8 @@ Page<PageData, PageCustom>({
     weightText: '',
     costText: '',
     deleting: false,
+    photoSrcs: [],
+    photoHint: false,
   },
 
   onLoad(query) {
@@ -41,6 +45,9 @@ Page<PageData, PageCustom>({
         dateText: formatDate(r.occurred_on),
         weightText: r.weight_grams === null ? '' : `${gramsToKg(r.weight_grams)} 公斤`,
         costText: r.cost_cents === null ? '' : `¥${centsToYuan(r.cost_cents)}`,
+        // 照片先下载成本地文件再显示：iPhone 上直接显示不了 http 的图片（见 displayImage）
+        photoSrcs: await displayImages(r.photos),
+        photoHint: !hintLearned('photo'),
       })
     } catch (err) {
       showError(err)
@@ -49,8 +56,22 @@ Page<PageData, PageCustom>({
 
   // 点照片全屏查看，可以左右滑动看其他照片
   __onPreview(e: TapEvent<{ index: number }>) {
-    const urls = this.data.record ? this.data.record.photos : []
+    const urls = this.data.photoSrcs
     wx.previewImage({ urls, current: urls[e.currentTarget.dataset.index] })
+  },
+
+  // 长按照片：保存到手机相册。长按之后就不会再触发这张照片的点击（全屏查看）
+  async __onPhotoLongPress(e: TapEvent<{ index: number }>) {
+    markHintLearned('photo')
+    this.setData({ photoHint: false })
+    const src = this.data.record ? this.data.record.photos[e.currentTarget.dataset.index] : ''
+    if (!src) return
+    try {
+      await wx.showActionSheet({ itemList: ['保存到手机'] })
+      if (await saveImageToAlbum(src)) showSuccess('已保存到相册')
+    } catch (err) {
+      if (!isCancel(err)) showError(err)
+    }
   },
 
   __onEdit() {
@@ -59,8 +80,7 @@ Page<PageData, PageCustom>({
 
   async __onDelete() {
     if (this.data.deleting) return
-    const ok = await confirm('删除后照片也会一起删除，不能恢复。确定删除这条记录吗？', '删除', true)
-    if (!ok) return
+    if (!(await confirmDeleteRecord())) return
     this.setData({ deleting: true })
     try {
       await api.deleteRecord(this.data.recordId)

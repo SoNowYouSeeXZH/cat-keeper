@@ -287,3 +287,67 @@ func TestHospitals(t *testing.T) {
 		t.Fatalf("常去的医院 = %v，期望 [安安宠物医院 瑞派宠物医院]", names)
 	}
 }
+
+func TestStats(t *testing.T) {
+	env := newTestEnv(t) // 当前时间是 2026-11-26
+	dad := env.login(t, "dad")
+	mom := env.join(t, dad, "mom")
+	mustOK(t, env.svc.Household.UpdateDisplayName(env.ctx, mom, "妈妈"))
+	pet := env.newPet(t, dad)
+	stranger := env.login(t, "stranger")
+	today := datex.Today(*env.now)
+
+	stats := func() PetStats {
+		t.Helper()
+		st, err := env.svc.Records.Stats(env.ctx, dad, pet.ID)
+		mustOK(t, err)
+		return st
+	}
+	add := func(a Actor, typ string, on datex.Date, cents *uint32) {
+		t.Helper()
+		_, err := env.svc.Records.Create(env.ctx, a, pet.ID, RecordInput{Type: typ, OccurredOn: on, CostCents: cents})
+		mustOK(t, err)
+	}
+
+	// 还没有记录：全是零值
+	if st := stats(); st.RecordCount != 0 || st.RecorderCount != 0 || st.TopRecorder != nil || st.LastVisitOn != nil || st.YearCostCents != 0 {
+		t.Fatalf("没有记录时应该全是零值：%+v", st)
+	}
+
+	// 只有爸爸记过：他就是记得最多的人（没设称呼，DisplayName 是空的）
+	add(dad, model.TypeVisit, today.AddDays(-100), u32(30000))
+	add(dad, model.TypeVisit, datex.New(2025, 12, 31), u32(20000)) // 去年的就诊：不是最近一次，花费也不算进今年
+	st := stats()
+	if st.RecordCount != 2 || st.RecorderCount != 1 || st.TopRecorder == nil || st.TopRecorder.UserID != dad.UserID {
+		t.Fatalf("只有爸爸记过时不对：%+v", st)
+	}
+	if st.LastVisitOn == nil || !st.LastVisitOn.Equal(today.AddDays(-100)) || st.YearCostCents != 30000 {
+		t.Fatalf("最近一次就诊或今年的花费不对：%+v", st)
+	}
+
+	// 妈妈也记了 2 笔，和爸爸并列：不挑出某一个人
+	add(mom, model.TypeDewormInternal, today, u32(5000))
+	add(mom, model.TypeOther, today, nil)
+	if st := stats(); st.RecordCount != 4 || st.RecorderCount != 2 || st.TopRecorder != nil {
+		t.Fatalf("并列第一时不应该有 TopRecorder：%+v", st)
+	}
+
+	// 妈妈再记一笔，比爸爸多
+	add(mom, model.TypeOther, today, nil)
+	st = stats()
+	if st.TopRecorder == nil || st.TopRecorder.UserID != mom.UserID || st.TopRecorder.DisplayName != "妈妈" || st.TopRecorder.Count != 3 {
+		t.Fatalf("记得最多的应该是妈妈：%+v", st.TopRecorder)
+	}
+	if st.YearCostCents != 35000 {
+		t.Fatalf("今年的花费 = %d，期望 35000", st.YearCostCents)
+	}
+
+	// 妈妈退出家庭：她记的记录还在、照样算数，但不再点她的名
+	mustOK(t, env.svc.Household.RemoveMember(env.ctx, mom, mom.UserID))
+	if st := stats(); st.RecordCount != 5 || st.RecorderCount != 2 || st.TopRecorder != nil {
+		t.Fatalf("记得最多的人离开家庭后不对：%+v", st)
+	}
+
+	_, err := env.svc.Records.Stats(env.ctx, stranger, pet.ID) // 别人家的猫
+	wantCode(t, err, "PET_NOT_FOUND")
+}
