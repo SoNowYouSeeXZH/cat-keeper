@@ -46,6 +46,8 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   pet: Pet | null
   /** 头像能直接显示的地址：自己服务器上的图片已经下载成本地文件；没有头像时是空字符串 */
   avatarSrc: string
+  /** 按猫咪 ID 稳定分配的标题颜色 */
+  titleColor: string
   genderText: string
   ageText: string
   weightText: string

@@ -9,3 +9,20 @@ export const theme = {
   border: '#efe6dd',
   danger: '#e5484d',
 }
+
+/** 猫咪标题色：按猫咪 ID 稳定选择，避免刷新或切换页面后颜色变化。 */
+const PET_TITLE_COLORS = [
+  '#7e5a46',
+  '#a65353',
+  '#536f87',
+  '#70619a',
+  '#4f7a63',
+  '#9a6437',
+  '#84566f',
+  '#3e706c',
+]
+
+export function petTitleColor(petId: number): string {
+  const index = Math.abs(Math.trunc(petId)) % PET_TITLE_COLORS.length
+  return PET_TITLE_COLORS[index]
+}

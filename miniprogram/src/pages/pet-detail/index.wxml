@@ -5,7 +5,7 @@
       <image wx:if="{{avatarSrc}}" class="avatar__img" src="{{avatarSrc}}" mode="aspectFill" />
       <image wx:else class="avatar__img--default" src="/assets/emoji/cat-face.png" />
     </view>
-    <view class="page-pet-detail__name">{{pet.name}}</view>
+    <view class="page-pet-detail__name" style="color: {{titleColor}};">{{pet.name}}</view>
     <view class="page-pet-detail__tags">
       <text class="tag tag--muted">{{genderText}}</text>
       <text wx:if="{{pet.breed}}" class="tag tag--muted">{{pet.breed}}</text>

@@ -7,6 +7,8 @@ export interface PetChip {
   name: string
   /** 照片的 fileID；为空时显示默认的猫头图片 */
   avatar: string
+  /** 按猫咪 ID 稳定分配的标题颜色 */
+  titleColor: string
 }
 
 /** 首页主卡上展示的当前这只猫 */
@@ -14,6 +16,8 @@ export interface CurrentPet {
   id: number
   name: string
   avatar: string
+  /** 按猫咪 ID 稳定分配的标题颜色 */
+  titleColor: string
   /** 「英短 · 弟弟」这一行 */
   subtitle: string
   weightText: string

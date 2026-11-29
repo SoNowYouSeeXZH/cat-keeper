@@ -62,7 +62,10 @@
             <image wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" class="avatar__img" />
             <image wx:else src="/assets/emoji/cat-face.png" class="avatar__img--default" />
           </view>
-          <text class="page-home__pet-name {{item.id === current.id ? '' : 'muted'}}">{{item.name}}</text>
+          <text
+            class="page-home__pet-name {{item.id === current.id ? '' : 'muted'}}"
+            style="color: {{item.titleColor}};"
+          >{{item.name}}</text>
         </view>
         <view class="page-home__pet" bindtap="__onAddPet">
           <view class="avatar page-home__add">+</view>
@@ -80,7 +83,7 @@
           <image wx:else src="/assets/emoji/cat-face.png" class="avatar__img--default" />
         </view>
         <view class="page-home__hero-info">
-          <view class="page-home__hero-name">{{current.name}}</view>
+          <view class="page-home__hero-name" style="color: {{current.titleColor}};">{{current.name}}</view>
           <view class="muted">{{current.subtitle}}</view>
         </view>
         <text class="cell__arrow">›</text>

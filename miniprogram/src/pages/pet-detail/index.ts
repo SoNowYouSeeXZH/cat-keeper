@@ -3,6 +3,7 @@ import { TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
 import { ageLabel, dueLabel, formatDate, today } from '../../utils/date'
 import { centsToYuan, genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
+import { petTitleColor } from '../../utils/theme'
 import { confirm, isCancel, setCurrentPetId, showError, showSuccess } from '../../utils/ui'
 import { displayImage } from '../../utils/upload'
 import { CostView, PageCustom, PageData, UpcomingItem } from './index.type'
@@ -58,6 +59,7 @@ Page<PageData, PageCustom>({
     petId: 0,
     pet: null,
     avatarSrc: '',
+    titleColor: '',
     genderText: '',
     ageText: '',
     weightText: '',
@@ -95,6 +97,7 @@ Page<PageData, PageCustom>({
       this.setData({
         pet,
         avatarSrc,
+        titleColor: petTitleColor(pet.id),
         weights,
         genderText: genderLabel(pet.gender),
         ageText: pet.birthday ? ageLabel(pet.birthday) : '未填写',

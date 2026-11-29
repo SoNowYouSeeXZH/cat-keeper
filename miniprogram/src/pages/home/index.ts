@@ -6,6 +6,7 @@ import { addDays, ageLabel, formatDate, greeting, nextBirthday, today } from '..
 import { genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
 import { openRecordActions } from '../../utils/record'
 import { completeReminder, openReminderActions, ReminderItem, toReminderItem } from '../../utils/reminder'
+import { petTitleColor } from '../../utils/theme'
 import { buildTips, dailyTipIndex } from '../../utils/tips'
 import {
   hintLearned,
@@ -48,6 +49,7 @@ function toCurrentPet(p: Pet, weights: WeightPoint[], avatar: string): CurrentPe
     id: p.id,
     name: p.name,
     avatar,
+    titleColor: petTitleColor(p.id),
     subtitle: [p.breed, genderLabel(p.gender)].filter((s) => s !== '').join(' · '),
     weightText: last ? `${gramsToKg(last.grams)}kg` : '未称重',
     ageText: p.birthday ? ageLabel(p.birthday) : '未填写',
@@ -151,7 +153,7 @@ Page<PageData, PageCustom>({
         loaded: true,
         greetingText,
         summaryText: summarize(items),
-        pets: pets.map((p, i) => ({ id: p.id, name: p.name, avatar: avatars[i] })),
+        pets: pets.map((p, i) => ({ id: p.id, name: p.name, avatar: avatars[i], titleColor: petTitleColor(p.id) })),
         // current 是从 pets 里挑出来的同一个对象，所以能用 indexOf 找到它的头像
         current: toCurrentPet(current, weights, avatars[pets.indexOf(current)]),
         // 提醒是全家所有猫的，所以每条都带上猫的名字

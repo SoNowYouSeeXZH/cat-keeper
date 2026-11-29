@@ -95,7 +95,7 @@
     </view>
   </view>
 
-  <button class="btn btn--danger" bindtap="__onDeleteAccount">注销账号</button>
+  <button class="btn btn--danger page-mine__delete-account" bindtap="__onDeleteAccount">注销账号</button>
 
   <view class="muted page-mine__center page-mine__about">
     <view>喵管家 · 数据只在你的家庭内可见</view>

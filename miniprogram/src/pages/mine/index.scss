@@ -66,7 +66,12 @@
     text-align: center;
   }
 
+  // 注销按钮和底部说明靠近一些，避免出现大块空白
+  &__delete-account {
+    margin-bottom: 8rpx !important;
+  }
+
   &__about {
-    padding: 24rpx 0;
+    padding: 0 0 24rpx;
   }
 }

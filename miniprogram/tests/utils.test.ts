@@ -1,5 +1,5 @@
 /**
- * utils/date.ts、utils/format.ts、utils/tips.ts 的单元测试。这几个文件不调用 wx 接口，可以直接在 Node 里跑。
+ * utils/date.ts、utils/format.ts、utils/theme.ts、utils/tips.ts 的单元测试。这几个文件不调用 wx 接口，可以直接在 Node 里跑。
  * 运行：npm test（先用 tsc 编译到 .test-dist/，再用 Node 自带的测试框架 node:test 执行）
  */
 import * as assert from 'node:assert/strict'
@@ -20,6 +20,7 @@ import {
   today,
 } from '../src/utils/date'
 import { centsToYuan, defaultNextDue, gramsToKg, kgToGrams, yuanToCents } from '../src/utils/format'
+import { petTitleColor } from '../src/utils/theme'
 import { ageTip, buildTips, costTip, dailyTipIndex, familyTip, humanAge, visitTip, weightTip } from '../src/utils/tips'
 
 describe('addMonths', () => {
@@ -34,6 +35,14 @@ describe('addMonths', () => {
     assert.equal(addMonths('2026-05-15', 3), '2026-08-15')
     assert.equal(addMonths('2026-12-31', 1), '2027-01-31')
     assert.equal(addMonths('2026-02-28', -1), '2026-01-28')
+  })
+})
+
+describe('petTitleColor', () => {
+  it('同一只猫颜色稳定，前八只猫使用不同颜色', () => {
+    const colors = Array.from({ length: 8 }, (_, index) => petTitleColor(index + 1))
+    assert.equal(petTitleColor(3), petTitleColor(3))
+    assert.equal(new Set(colors).size, colors.length)
   })
 })
 
