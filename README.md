@@ -6,7 +6,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `server/` | Go 后端：Gin + GORM + MySQL 8，部署到微信云托管 |
+| `server/` | Go 后端：Gin + GORM + MySQL，部署到微信云托管 |
 | `miniprogram/` | 原生微信小程序：TypeScript + SCSS |
 | `docker-compose.yml` | 本地开发用的 MySQL 8.0（端口 127.0.0.1:3307） |
 
@@ -31,6 +31,7 @@ curl http://127.0.0.1:8090/healthz
 
 - 本地端口是 **8090**：本机 8080 被 JustDoIt 的 Adminer 容器占用了。
 - 启动时自动建库、执行 `migrations/` 里的迁移。
+- 连接、建库和建表使用 `utf8mb4_unicode_520_ci`，兼容 MySQL 5.7/8.0，也能区分名字里的不同 emoji；云端数据库版本以实际环境为准。已有库表不会被自动转换排序规则。
 - 本地没有微信网关，用 `X-Dev-OpenID` 模拟身份（只有 `APP_ENV=dev` 时有效）：
 
 ```bash

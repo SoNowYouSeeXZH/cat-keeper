@@ -23,6 +23,10 @@ import (
 	"cat-keeper/server/migrations"
 )
 
+// 云端数据库未必支持 MySQL 8 专用的 0900 排序规则；连接和建库统一使用兼容 5.7/8.0 的规则。
+// unicode_520_ci 保留不分大小写和重音的比较，同时能区分不同 emoji，避免猫名被误判为重名。
+const mysqlCollation = "utf8mb4_unicode_520_ci"
+
 // Open 依次完成：等 MySQL 可连 → 建库 → 执行迁移 → 打开 GORM 连接池。
 func Open(ctx context.Context, cfg config.Config, log *slog.Logger) (*gorm.DB, error) {
 	if err := ensureDatabase(ctx, cfg, log); err != nil {
@@ -71,7 +75,7 @@ func DSN(cfg config.Config, dbName string, multiStatements bool) string {
 	c.DBName = dbName
 	c.ParseTime = true // DATE / DATETIME 读出来直接是 time.Time
 	c.Loc = time.UTC   // 驱动按 UTC 解释和写入时间
-	c.Collation = "utf8mb4_0900_ai_ci"
+	c.Collation = mysqlCollation
 	c.MultiStatements = multiStatements
 	// 会话时区也设成 UTC，这样 NOW() 之类的 SQL 函数返回的也是 UTC
 	c.Params = map[string]string{"time_zone": "'+00:00'"}
@@ -109,7 +113,7 @@ func ensureDatabase(ctx context.Context, cfg config.Config, log *slog.Logger) er
 	}
 
 	// CREATE DATABASE 不支持 ? 占位符；库名已在 config 里限制为字母、数字、下划线，拼接是安全的
-	stmt := "CREATE DATABASE IF NOT EXISTS `" + cfg.MySQLDatabase + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+	stmt := "CREATE DATABASE IF NOT EXISTS `" + cfg.MySQLDatabase + "` CHARACTER SET utf8mb4 COLLATE " + mysqlCollation
 	if _, err := server.ExecContext(ctx, stmt); err != nil {
 		return fmt.Errorf("创建数据库 %s: %w", cfg.MySQLDatabase, err)
 	}

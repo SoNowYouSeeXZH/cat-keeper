@@ -19,4 +19,4 @@ CREATE TABLE messages (
   KEY idx_messages_household (household_id),
   -- 每日任务按创建时间清理半年前的消息
   KEY idx_messages_created (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='站内消息';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='站内消息';

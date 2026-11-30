@@ -172,3 +172,60 @@ func TestPetNameUnique(t *testing.T) {
 	_, err = env.svc.Pets.Unarchive(env.ctx, me, first.ID)
 	wantCode(t, err, "PET_NAME_TAKEN")
 }
+
+// 更换排序规则后，名字仍应忽略大小写和重音，同时能完整保存中文和四字节 emoji。
+func TestPetNameComparison(t *testing.T) {
+	cases := []struct {
+		name      string
+		first     string
+		duplicate string
+	}{
+		{"大小写视为重名", "Mimi", "mimi"},
+		{"重音视为重名", "Mimi", "Mimí"},
+		{"中文和emoji可以保存", "福仔🐱", "福仔🐱"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env := newTestEnv(t)
+			me := env.login(t, "owner")
+			in := validPet()
+			in.Name = tc.first
+			first, err := env.svc.Pets.Create(env.ctx, me, in)
+			mustOK(t, err)
+			got, err := env.svc.Pets.Get(env.ctx, me, first.ID)
+			mustOK(t, err)
+			if got.Name != tc.first {
+				t.Fatalf("名字保存后变成 %q，期望 %q", got.Name, tc.first)
+			}
+
+			in.Name = tc.duplicate
+			_, err = env.svc.Pets.Create(env.ctx, me, in)
+			wantCode(t, err, "PET_NAME_TAKEN")
+
+			// 归档后同一套比较规则释放名字，新的猫可以使用原先冲突的写法。
+			_, err = env.svc.Pets.Archive(env.ctx, me, first.ID)
+			mustOK(t, err)
+			_, err = env.svc.Pets.Create(env.ctx, me, in)
+			mustOK(t, err)
+			_, err = env.svc.Pets.Unarchive(env.ctx, me, first.ID)
+			wantCode(t, err, "PET_NAME_TAKEN")
+		})
+	}
+}
+
+// 两个不同的 emoji 必须能区分，否则「福仔🐱」和「福仔🐶」会被数据库误判为重名。
+func TestPetNamesWithDifferentEmoji(t *testing.T) {
+	env := newTestEnv(t)
+	me := env.login(t, "owner")
+	for _, name := range []string{"福仔🐱", "福仔🐶"} {
+		in := validPet()
+		in.Name = name
+		_, err := env.svc.Pets.Create(env.ctx, me, in)
+		mustOK(t, err)
+	}
+	pets, err := env.svc.Pets.List(env.ctx, me, false)
+	mustOK(t, err)
+	if len(pets) != 2 {
+		t.Fatalf("不同 emoji 的名字应该能共存，实际有 %d 只猫", len(pets))
+	}
+}

@@ -3,6 +3,7 @@
 --   1. DATETIME 一律存 UTC；DATE 是北京时间的日历日期（生日、记录日期、提醒日期）。
 --   2. 不建外键（国内常见规范），关联完整性由业务代码在事务里维护。
 --   3. 体重用克、金额用分，都存整数，避免浮点误差。
+--   4. 使用 utf8mb4_unicode_520_ci，兼容 MySQL 5.7/8.0，同时能区分不同的 emoji。
 
 CREATE TABLE users (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -11,7 +12,7 @@ CREATE TABLE users (
   updated_at  DATETIME(3)     NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_users_openid (openid)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='用户';
 
 CREATE TABLE households (
   id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -20,7 +21,7 @@ CREATE TABLE households (
   created_at     DATETIME(3)     NOT NULL,
   updated_at     DATETIME(3)     NOT NULL,
   PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='家庭';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='家庭';
 
 CREATE TABLE household_members (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -32,7 +33,7 @@ CREATE TABLE household_members (
   PRIMARY KEY (id),
   UNIQUE KEY uk_members_user (user_id) COMMENT '第一阶段一个人只属于一个家庭',
   KEY idx_members_household (household_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='家庭成员';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='家庭成员';
 
 CREATE TABLE household_invites (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -47,7 +48,7 @@ CREATE TABLE household_invites (
   UNIQUE KEY uk_invites_token (token),
   -- 删除家庭时按 household_id 删邀请。没有索引的话 DELETE 会扫全表、锁住每一行，并发时容易互相等待
   KEY idx_invites_household (household_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='家庭邀请';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='家庭邀请';
 
 CREATE TABLE pets (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -64,7 +65,7 @@ CREATE TABLE pets (
   updated_at      DATETIME(3)     NOT NULL,
   PRIMARY KEY (id),
   KEY idx_pets_household (household_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='猫咪档案';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='猫咪档案';
 
 CREATE TABLE health_records (
   id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -83,7 +84,7 @@ CREATE TABLE health_records (
   PRIMARY KEY (id),
   KEY idx_records_pet_date (pet_id, occurred_on, id),
   KEY idx_records_household (household_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='健康记录';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='健康记录';
 
 CREATE TABLE record_photos (
   id          BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -93,7 +94,7 @@ CREATE TABLE record_photos (
   created_at  DATETIME(3)      NOT NULL,
   PRIMARY KEY (id),
   KEY idx_photos_record (record_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='记录照片';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='记录照片';
 
 CREATE TABLE reminders (
   id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -112,7 +113,7 @@ CREATE TABLE reminders (
   PRIMARY KEY (id),
   KEY idx_reminders_due (status, due_on),
   KEY idx_reminders_household (household_id, status, due_on)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='提醒';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='提醒';
 
 CREATE TABLE subscribe_credits (
   user_id      BIGINT UNSIGNED NOT NULL,
@@ -120,4 +121,4 @@ CREATE TABLE subscribe_credits (
   remaining    INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '用户每授权一次 +1，每发一条 -1',
   updated_at   DATETIME(3)     NOT NULL,
   PRIMARY KEY (user_id, template_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订阅消息发送额度';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci COMMENT='订阅消息发送额度';

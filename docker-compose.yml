@@ -1,8 +1,8 @@
-# 本地开发用的 MySQL。生产环境用微信云托管自带的 MySQL 8.0，不用这个文件。
+# 本地开发用的 MySQL。生产环境用微信云托管提供的数据库，不用这个文件。
 # 启动：docker compose up -d    停止：docker compose down（加 -v 会连数据一起删掉）
 services:
   mysql:
-    # 和云托管保持同一个大版本，避免本地能跑、线上语法不支持
+    # 本地默认使用 8.0；云端版本以实际环境为准，建库和迁移使用兼容 5.7/8.0 的排序规则
     image: mysql:8.0
     container_name: cat-keeper-mysql
     environment:
@@ -12,7 +12,7 @@ services:
     command:
       # utf8mb4 才能存 emoji 和生僻字
       - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_0900_ai_ci
+      - --collation-server=utf8mb4_unicode_520_ci
       # 数据库本身也用 UTC，和 Go 服务的约定一致
       - --default-time-zone=+00:00
     ports:
