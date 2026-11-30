@@ -1,6 +1,6 @@
 import { TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
-import { openReminderActions, toReminderItem } from '../../utils/reminder'
+import { cancelReminder, openReminderActions, toReminderItem } from '../../utils/reminder'
 import { showError } from '../../utils/ui'
 import { PageCustom, PageData } from './index.type'
 
@@ -18,6 +18,8 @@ Page<PageData, PageCustom>({
     items: [],
   },
 
+  __loadSeq: 0,
+
   // ?petId=1：从猫咪档案的「接下来」进来，只看这只猫的提醒
   onLoad(query) {
     this.setData({ petId: Number(query.petId || 0) })
@@ -33,9 +35,12 @@ Page<PageData, PageCustom>({
   },
 
   async __load() {
+    const seq = ++this.__loadSeq
     try {
       const { status, petId } = this.data
       const [pets, reminders] = await Promise.all([api.listPets(), api.listReminders({ status })])
+      // 取消后可能立即切到「已取消」，不能让较慢的待办请求覆盖历史列表。
+      if (seq !== this.__loadSeq) return
       const items = reminders.filter((r) => !petId || r.pet_id === petId).map(toReminderItem)
       // 接口按到期日从早到晚排；已完成和已取消的是历史，最近的排在前面
       if (status !== 'pending') items.reverse()
@@ -43,7 +48,7 @@ Page<PageData, PageCustom>({
       const petFilters = pets.length > 1 ? [{ id: 0, name: '全部' }].concat(pets.map((p) => ({ id: p.id, name: p.name }))) : []
       this.setData({ loaded: true, petFilters, items })
     } catch (err) {
-      showError(err)
+      if (seq === this.__loadSeq) showError(err)
     }
   },
 
@@ -69,6 +74,11 @@ Page<PageData, PageCustom>({
     } else if (r.doneRecordId) {
       wx.navigateTo({ url: `/pages/record-detail/index?id=${r.doneRecordId}` })
     }
+  },
+
+  async __onCancel(e: TapEvent<{ id: number }>) {
+    const r = this.data.items.find((x) => x.id === e.currentTarget.dataset.id)
+    if (r?.status === 'pending' && (await cancelReminder(r))) await this.__load()
   },
 
   __onAdd() {

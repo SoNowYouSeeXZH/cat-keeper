@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cat-keeper/server/internal/localfile"
+	"cat-keeper/server/internal/repo"
 	"cat-keeper/server/internal/store"
 	"cat-keeper/server/internal/token"
 )
@@ -40,6 +41,7 @@ type Services struct {
 	Subscriptions *SubscriptionService
 	Messages      *MessageService
 	Files         *FileService
+	StreetCats    *StreetCats
 }
 
 // New 创建全部业务服务。
@@ -65,5 +67,6 @@ func New(st *store.Store, opt Options) *Services {
 		Subscriptions: &SubscriptionService{st: st, opt: opt},
 		Messages:      &MessageService{st: st, opt: opt},
 		Files:         &FileService{opt: opt},
+		StreetCats:    NewStreetCats(repo.NewStreetCats(st.DB())),
 	}
 }

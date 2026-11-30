@@ -95,12 +95,13 @@ export function initialOf(name: string): string {
 }
 
 /** 确认框，返回用户是否点了确定 */
-export function confirm(content: string, confirmText = '确定', danger = false): Promise<boolean> {
+export function confirm(content: string, confirmText = '确定', danger = false, cancelText = '取消'): Promise<boolean> {
   return new Promise((resolve) => {
     wx.showModal({
       title: '提示',
       content,
       confirmText,
+      cancelText,
       // 危险操作（删除、移除）用红色按钮提醒用户
       confirmColor: danger ? theme.danger : theme.primary,
       success: (res) => resolve(res.confirm),

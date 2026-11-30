@@ -48,4 +48,20 @@
     text-overflow: ellipsis;
     font-weight: 500;
   }
+
+  &__row-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 12rpx;
+  }
+
+  &__cancel {
+    padding: 10rpx 20rpx;
+    border: 1rpx solid var(--danger-color);
+    border-radius: 999rpx;
+    color: var(--danger-color);
+    font-size: 24rpx;
+    line-height: 1.5;
+  }
 }

@@ -1,0 +1,131 @@
+<view class="page-street-cats">
+  <!-- 顶部标题 -->
+  <view class="page-title">街道上的猫</view>
+  <view class="page-subtitle">记录你在街头巷尾遇见的流浪猫</view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{loaded && cats.length === 0 && !showForm}}" class="empty-state">
+    <view class="empty-state__icon">🐱</view>
+    <view class="empty-state__title">还没有记录</view>
+    <view class="empty-state__desc">遇到流浪猫时，拍张照片记录下来吧</view>
+  </view>
+
+  <!-- 猫咪列表 -->
+  <view wx:if="{{loaded && cats.length > 0 && !showForm}}" class="page-street-cats__list">
+    <view
+      wx:for="{{cats}}"
+      wx:key="id"
+      class="page-street-cats__card"
+      data-id="{{item.id}}"
+      bindtap="__onCatTap"
+    >
+      <!-- 照片 -->
+      <view class="page-street-cats__photo-wrap">
+        <image
+          wx:if="{{item.photo}}"
+          class="page-street-cats__photo"
+          src="{{item.photo}}"
+          mode="aspectFill"
+          data-photo="{{item.photo}}"
+          catchtap="__onPreviewPhoto"
+        />
+        <view wx:else class="page-street-cats__no-photo">🐾</view>
+      </view>
+
+      <!-- 信息 -->
+      <view class="page-street-cats__info">
+        <view class="page-street-cats__name">{{item.nickname || '无名猫咪'}}</view>
+        <view class="page-street-cats__meta">
+          <text class="page-street-cats__location">📍 {{item.location}}</text>
+          <text class="page-street-cats__date">{{item.date}}</text>
+        </view>
+        <view wx:if="{{item.description}}" class="page-street-cats__desc">{{item.description}}</view>
+      </view>
+
+      <!-- 删除按钮 -->
+      <view class="page-street-cats__delete" data-id="{{item.id}}" catchtap="__onDeleteTap">×</view>
+    </view>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view wx:if="{{!showForm}}" class="page-street-cats__fab" bindtap="__onAddTap">
+    <text class="page-street-cats__fab-icon">+</text>
+  </view>
+
+  <!-- 表单弹层 -->
+  <view wx:if="{{showForm}}" class="page-street-cats__form-mask" catchtap="__onCloseTap"></view>
+  <view wx:if="{{showForm}}" class="page-street-cats__form">
+    <view class="page-street-cats__form-header">
+      <text class="page-street-cats__form-title">{{editingId ? '编辑记录' : '记录一只猫'}}</text>
+      <view class="page-street-cats__form-close" bindtap="__onCloseTap">×</view>
+    </view>
+
+    <!-- 照片 -->
+    <view class="card">
+      <view class="card__title">照片</view>
+      <view class="page-street-cats__photo-picker">
+        <view wx:if="{{form.photo}}" class="page-street-cats__photo-preview">
+          <image class="page-street-cats__photo-img" src="{{form.photo}}" mode="aspectFill" />
+          <view class="page-street-cats__photo-remove" bindtap="__onRemovePhoto">×</view>
+        </view>
+        <view wx:else class="page-street-cats__photo-add" bindtap="__onChoosePhoto">
+          <text class="page-street-cats__photo-plus">+</text>
+          <text class="page-street-cats__photo-hint">添加照片</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 基本信息 -->
+    <view class="card">
+      <view class="card__title">基本信息</view>
+      <view class="form-row">
+        <text class="form-row__label">昵称</text>
+        <input
+          class="form-row__input"
+          placeholder="给它起个名字（选填）"
+          value="{{form.nickname}}"
+          bindinput="__onNicknameInput"
+        />
+      </view>
+      <view class="form-row">
+        <text class="form-row__label">地点</text>
+        <input
+          class="form-row__input"
+          placeholder="在哪里发现的"
+          value="{{form.location}}"
+          bindinput="__onLocationInput"
+        />
+      </view>
+      <view class="form-row">
+        <text class="form-row__label">日期</text>
+        <picker mode="date" value="{{form.date}}" bindchange="__onDateChange">
+          <view class="form-row__picker">{{form.date}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 描述 -->
+    <view class="card">
+      <view class="card__title">特征描述</view>
+      <textarea
+        class="page-street-cats__textarea"
+        placeholder="毛色、体型、性格等特征（选填）"
+        value="{{form.description}}"
+        bindinput="__onDescInput"
+        auto-height
+        maxlength="500"
+      />
+    </view>
+
+    <!-- 保存按钮 -->
+    <view class="page-street-cats__form-footer">
+      <button
+        class="btn btn--primary"
+        disabled="{{uploading}}"
+        bindtap="__onSave"
+      >
+        {{uploading ? '保存中...' : (editingId ? '更新' : '保存')}}
+      </button>
+    </view>
+  </view>
+</view>

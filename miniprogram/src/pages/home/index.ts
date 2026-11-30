@@ -5,7 +5,7 @@ import { setTodoBadge, setUnreadBadge } from '../../utils/badge'
 import { addDays, ageLabel, formatDate, greeting, nextBirthday, today } from '../../utils/date'
 import { genderLabel, gramsToKg, typeIcon, typeLabel } from '../../utils/format'
 import { openRecordActions } from '../../utils/record'
-import { completeReminder, openReminderActions, ReminderItem, toReminderItem } from '../../utils/reminder'
+import { cancelReminder, completeReminder, openReminderActions, ReminderItem, toReminderItem } from '../../utils/reminder'
 import { petTitleColor } from '../../utils/theme'
 import { buildTips, dailyTipIndex } from '../../utils/tips'
 import {
@@ -284,6 +284,12 @@ Page<PageData, PageCustom>({
   __onTodayDone(e: TapEvent<{ id: number }>) {
     const r = this.data.todayItems.find((x) => x.id === e.currentTarget.dataset.id)
     if (r) completeReminder(r)
+  },
+
+  async __onReminderCancel(e: TapEvent<{ id: number }>) {
+    const id = e.currentTarget.dataset.id
+    const r = this.data.todayItems.find((x) => x.id === id) || this.data.reminders.find((x) => x.id === id)
+    if (r && (await cancelReminder(r))) this.__load()
   },
 
   __onAddReminder() {

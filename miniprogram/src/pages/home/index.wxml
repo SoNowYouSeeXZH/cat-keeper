@@ -43,7 +43,10 @@
           <view class="page-home__today-due {{item.state === 'overdue' ? 'page-home__today-due--overdue' : ''}}">{{item.dueText}}</view>
         </view>
         <!-- catchtap：点按钮时不要再触发外层这一行的 bindtap -->
-        <view class="page-home__today-btn" data-id="{{item.id}}" catchtap="__onTodayDone">去完成</view>
+        <view class="page-home__row-actions">
+          <view class="page-home__today-btn" data-id="{{item.id}}" catchtap="__onTodayDone">去完成</view>
+          <view class="page-home__cancel-btn" data-id="{{item.id}}" catchtap="__onReminderCancel">取消</view>
+        </view>
       </view>
     </view>
 
@@ -152,7 +155,10 @@
           <view class="page-home__row-title">{{item.title}}</view>
           <view class="muted">{{item.petName}} · {{item.dueText}}</view>
         </view>
-        <text class="cell__arrow">›</text>
+        <view class="page-home__row-actions">
+          <view class="page-home__cancel-btn" data-id="{{item.id}}" catchtap="__onReminderCancel">取消</view>
+          <text class="cell__arrow">›</text>
+        </view>
       </view>
     </view>
 

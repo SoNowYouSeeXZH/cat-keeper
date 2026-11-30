@@ -54,6 +54,7 @@
       <text class="cell__value {{myName ? '' : 'placeholder'}}">{{myName || '设置一下，家人更好认'}}</text>
       <text class="cell__arrow">›</text>
     </view>
+
   </view>
 
   <view wx:if="{{archivedPets.length > 0}}" class="card">

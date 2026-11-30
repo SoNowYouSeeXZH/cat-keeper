@@ -104,5 +104,12 @@ func NewRouter(d Deps) *gin.Engine {
 	m.GET("/messages/unread", w(h.unreadMessages))
 	m.POST("/messages/read", w(h.readMessages))
 
+	// 街道上的猫（全局共享，只需要登录，不需要家庭成员身份）
+	v1.GET("/street-cats", w(h.listStreetCats))
+	v1.GET("/street-cats/:id", w(h.getStreetCat))
+	v1.POST("/street-cats", w(h.createStreetCat))
+	v1.PUT("/street-cats/:id", w(h.updateStreetCat))
+	v1.DELETE("/street-cats/:id", w(h.deleteStreetCat))
+
 	return r
 }

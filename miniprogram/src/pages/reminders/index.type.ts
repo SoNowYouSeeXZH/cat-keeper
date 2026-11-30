@@ -15,9 +15,11 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
+  __loadSeq: number
   __load(): Promise<void>
   __onStatusTap(e: TapEvent<{ value: ReminderStatus }>): void
   __onPetTap(e: TapEvent<{ id: number }>): void
   __onItemTap(e: TapEvent<{ id: number }>): Promise<void>
+  __onCancel(e: TapEvent<{ id: number }>): Promise<void>
   __onAdd(): void
 }

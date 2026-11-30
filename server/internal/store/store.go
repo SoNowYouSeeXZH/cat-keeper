@@ -36,6 +36,9 @@ func (s *Store) Tx(ctx context.Context, fn func(tx *Store) error) error {
 // q 返回带 ctx 的查询起点。请求被取消（比如用户关掉页面）时，正在执行的 SQL 也会跟着取消。
 func (s *Store) q(ctx context.Context) *gorm.DB { return s.db.WithContext(ctx) }
 
+// DB 返回底层 GORM 连接，供 repo 层使用。
+func (s *Store) DB() *gorm.DB { return s.db }
+
 // translate 把 GORM 的错误换成本包的哨兵错误，其他错误原样返回。
 func translate(err error) error {
 	switch {

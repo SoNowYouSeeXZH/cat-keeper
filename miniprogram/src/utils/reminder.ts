@@ -60,6 +60,20 @@ export function completeReminder(r: ReminderItem): void {
   wx.navigateTo({ url: `/pages/record-edit/index?petId=${r.petId}&type=${r.type}&title=${title}&reminderId=${r.id}` })
 }
 
+/** 取消一条待办提醒。返回 true 表示取消成功，调用方需要刷新列表。 */
+export async function cancelReminder(r: ReminderItem): Promise<boolean> {
+  try {
+    // 明确区分「保留提醒」和「取消提醒」，避免弹窗里两个按钮都叫「取消」。
+    if (!(await confirm(`取消「${r.petName}：${r.title}」这条提醒吗？`, '取消提醒', true, '保留提醒'))) return false
+    await api.cancelReminder(r.id)
+    showSuccess('已取消')
+    return true
+  } catch (err) {
+    if (!isCancel(err)) showError(err)
+    return false
+  }
+}
+
 /**
  * 点一条待办提醒：弹出「完成（记一笔）/ 改日期 / 取消提醒」。
  * 返回 true 表示提醒被取消了，调用方要刷新列表；另外两项会打开别的页面，回来时页面的 onShow 会刷新。
@@ -71,10 +85,8 @@ export async function openReminderActions(r: ReminderItem): Promise<boolean> {
       completeReminder(r)
     } else if (tapIndex === 1) {
       wx.navigateTo({ url: `/pages/reminder-edit/index?id=${r.id}` })
-    } else if (tapIndex === 2 && (await confirm(`取消「${r.petName}：${r.title}」这条提醒吗？`, '取消提醒', true))) {
-      await api.cancelReminder(r.id)
-      showSuccess('已取消')
-      return true
+    } else if (tapIndex === 2) {
+      return cancelReminder(r)
     }
   } catch (err) {
     // 用户点了操作菜单外面、关掉了菜单，也会走到这里，这种情况不提示

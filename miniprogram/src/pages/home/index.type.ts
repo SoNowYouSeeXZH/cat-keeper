@@ -86,6 +86,7 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __onReminderTap(e: TapEvent<{ id: number }>): Promise<void>
   __onTodayTap(e: TapEvent<{ id: number }>): Promise<void>
   __onTodayDone(e: TapEvent<{ id: number }>): void
+  __onReminderCancel(e: TapEvent<{ id: number }>): Promise<void>
   __onAddReminder(): void
   __onViewAllReminders(): void
   __onRecentTap(e: TapEvent<{ id: number }>): void
