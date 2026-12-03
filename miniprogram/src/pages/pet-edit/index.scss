@@ -20,4 +20,26 @@
     width: 100%;
     min-height: 160rpx;
   }
+
+  &__status {
+    margin-bottom: 16rpx;
+  }
+
+  // 即使目标字段已经在屏幕内，高亮也能让用户一眼找到要改的地方
+  &__field--focused {
+    // 给边框内留白，再向外扩同样的宽度，文字和控件仍与上下普通行对齐。
+    // border-box 让内边距算在行高里，避免高亮时整行突然变高。
+    box-sizing: border-box;
+    min-height: 112rpx;
+    margin: 12rpx -20rpx;
+    padding: 12rpx 20rpx;
+    border-radius: 12rpx;
+    border-bottom: none;
+    background: var(--primary-light);
+    box-shadow: inset 0 0 0 2rpx var(--primary-color);
+
+    .cell__label {
+      color: var(--primary-dark);
+    }
+  }
 }

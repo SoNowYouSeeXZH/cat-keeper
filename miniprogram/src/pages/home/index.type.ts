@@ -81,6 +81,8 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __onBirthdayTap(e: TapEvent<{ id: number }>): void
   __onTipTap(): void
   __onOpenPet(): void
+  __onAddWeight(): void
+  __onEditPetField(e: TapEvent<{ field: 'birthday' | 'neutered' }>): void
   __onAddPet(): void
   __onQuickAdd(e: TapEvent<{ type: RecordType }>): void
   __onReminderTap(e: TapEvent<{ id: number }>): Promise<void>

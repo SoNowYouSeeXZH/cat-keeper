@@ -92,15 +92,30 @@
         <text class="cell__arrow">›</text>
       </view>
       <view class="stats">
-        <view class="stat">
+        <!-- 三个统计块分别进入对应编辑入口；catchtap 防止点击继续冒泡、同时打开猫咪档案 -->
+        <view
+          class="stat page-home__stat-action page-home__weight-stat"
+          hover-class="page-home__stat-action--pressed"
+          catchtap="__onAddWeight"
+        >
           <view class="stat__value">{{current.weightText}}</view>
           <view class="stat__label">最近体重</view>
         </view>
-        <view class="stat">
+        <view
+          class="stat page-home__stat-action page-home__age-stat"
+          hover-class="page-home__stat-action--pressed"
+          data-field="birthday"
+          catchtap="__onEditPetField"
+        >
           <view class="stat__value">{{current.ageText}}</view>
           <view class="stat__label">年龄</view>
         </view>
-        <view class="stat">
+        <view
+          class="stat page-home__stat-action page-home__neutered-stat"
+          hover-class="page-home__stat-action--pressed"
+          data-field="neutered"
+          catchtap="__onEditPetField"
+        >
           <view class="stat__value">{{current.neuteredText}}</view>
           <view class="stat__label">绝育</view>
         </view>

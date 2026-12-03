@@ -52,12 +52,12 @@
     <text class="page-street-cats__fab-icon">+</text>
   </view>
 
-  <!-- 表单弹层 -->
-  <view wx:if="{{showForm}}" class="page-street-cats__form-mask" catchtap="__onCloseTap"></view>
+  <!-- 关闭按钮和遮罩复用页面已有的关闭逻辑；不要绑定不存在的方法，否则点击不会生效 -->
+  <view wx:if="{{showForm}}" class="page-street-cats__form-mask" catchtap="__onMaskTap"></view>
   <view wx:if="{{showForm}}" class="page-street-cats__form">
     <view class="page-street-cats__form-header">
       <text class="page-street-cats__form-title">{{editingId ? '编辑记录' : '记录一只猫'}}</text>
-      <view class="page-street-cats__form-close" bindtap="__onCloseTap">×</view>
+      <view class="page-street-cats__form-close" catchtap="__onCloseForm">×</view>
     </view>
 
     <!-- 照片 -->

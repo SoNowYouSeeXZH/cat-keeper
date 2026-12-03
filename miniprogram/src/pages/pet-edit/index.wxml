@@ -10,6 +10,12 @@
 
   <view class="card">
     <view class="card__title">基本资料</view>
+    <view wx:if="{{loading || loadFailed}}" class="hint page-pet-edit__status">
+      {{loading ? '正在加载猫咪资料…' : '资料加载失败，请返回后重试'}}
+    </view>
+    <view wx:elif="{{focusField}}" class="hint page-pet-edit__status">
+      {{focusField === 'birthday' ? '修改生日后，首页年龄会自动更新' : '修改绝育状态后，点击下方保存'}}
+    </view>
     <view class="cell">
       <text class="cell__label">名字</text>
       <input class="cell__value" value="{{form.name}}" placeholder="比如：福仔" maxlength="20" bindinput="__onNameInput" />
@@ -31,13 +37,14 @@
       </view>
     </view>
     <picker mode="date" value="{{form.birthday || today}}" end="{{today}}" bindchange="__onBirthdayChange">
-      <view class="cell">
+      <!-- 稳定的 id 用于滚动定位，高亮只提示本次编辑目标，不改变字段值 -->
+      <view id="pet-field-birthday" class="cell {{focusField === 'birthday' ? 'page-pet-edit__field--focused' : ''}}">
         <text class="cell__label">生日</text>
         <text class="cell__value {{form.birthday ? '' : 'placeholder'}}">{{form.birthday || '选填'}}</text>
         <text class="cell__arrow">›</text>
       </view>
     </picker>
-    <view class="cell">
+    <view id="pet-field-neutered" class="cell {{focusField === 'neutered' ? 'page-pet-edit__field--focused' : ''}}">
       <text class="cell__label">已绝育</text>
       <view class="cell__value">
         <switch checked="{{form.neutered}}" color="{{primaryColor}}" bindchange="__onNeuteredChange" />
@@ -58,6 +65,6 @@
   </view>
 
   <view class="save-bar">
-    <button class="btn btn--primary" loading="{{saving}}" disabled="{{saving}}" bindtap="__onSave">保存</button>
+    <button class="btn btn--primary" loading="{{saving || loading}}" disabled="{{saving || loading || loadFailed}}" bindtap="__onSave">保存</button>
   </view>
 </view>

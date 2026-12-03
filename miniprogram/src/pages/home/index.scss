@@ -85,6 +85,15 @@
     font-size: 26rpx;
   }
 
+  // 三个统计块都能直接编辑，统一用轻微的按下反馈表示它们可以点击
+  &__stat-action {
+    transition: opacity 0.1s;
+
+    &--pressed {
+      opacity: 0.65;
+    }
+  }
+
   // 提醒和最近记录共用的一行：左边图标或日期块，中间文字，右边箭头或日期
   &__row {
     display: flex;

@@ -70,6 +70,35 @@ test('核心流程', async (t) => {
     assert.deepEqual((await page.data('birthdays')).map((b) => b.text), ['再过 2 天，团子就 2 岁了'])
   })
 
+  // 从首页真实点击，检查没有冒泡多开一层档案页；只查看后返回，不改变后续测试的猫咪资料。
+  for (const [label, className, field, fieldLabel] of [
+    ['年龄', 'page-home__age-stat', 'birthday', '生日'],
+    ['绝育', 'page-home__neutered-stat', 'neutered', '已绝育'],
+  ]) {
+    await t.test(`主卡${label}：直接进入当前猫咪的编辑页并高亮对应字段`, async () => {
+      const pet = await h.apiCall(OWNER, 'GET', `/pets/${petId}`)
+      const home = await h.waitForPage(mp, 'pages/home/index')
+      const stackBefore = (await mp.pageStack()).map((page) => page.path)
+      await (await home.$(`.${className}`)).tap()
+      const edit = await h.waitForPage(mp, 'pages/pet-edit/index')
+      await h.waitUntil(async () => (await edit.data('petId')) === petId && !(await edit.data('loading')), '猫咪资料预填')
+      assert.equal(await edit.data('loadFailed'), false)
+      assert.equal(await edit.data('focusField'), field)
+      assert.deepEqual((await mp.pageStack()).map((page) => page.path), stackBefore.concat(['pages/pet-edit/index']))
+      const focused = await edit.$('.page-pet-edit__field--focused')
+      assert.ok(focused, '目标字段应高亮')
+      assert.equal(await (await focused.$('.cell__label')).text(), fieldLabel)
+      assert.deepEqual(await edit.data('form'), {
+        name: pet.name, breed: pet.breed, gender: pet.gender,
+        birthday: pet.birthday || '', neutered: pet.neutered, note: pet.note,
+      })
+      await mp.navigateBack()
+      await h.waitForPage(mp, 'pages/home/index')
+      assert.deepEqual((await mp.pageStack()).map((page) => page.path), stackBefore)
+      assert.deepEqual(await h.apiCall(OWNER, 'GET', `/pets/${petId}`), pet, '未保存就返回不应修改资料')
+    })
+  }
+
   await t.test('记一笔体内驱虫：填花费、把下次提醒改到 10 天后，首页「待办提醒」出现这条', async () => {
     const home = await mp.currentPage()
     await (await home.$('.page-home__quick-item')).tap() // 快捷记录的第一个是「驱虫」
@@ -142,7 +171,11 @@ test('核心流程', async (t) => {
 
   await t.test('记一笔称重并加一张照片：照片传到测试后端，记录详情里能看到', async () => {
     await h.mockChooseImage(mp)
-    const edit = await mp.navigateTo(`/pages/record-edit/index?petId=${petId}&type=weight`)
+    const home = await h.waitForPage(mp, 'pages/home/index')
+    await (await home.$('.page-home__weight-stat')).tap()
+    const edit = await h.waitForPage(mp, 'pages/record-edit/index')
+    assert.equal(await edit.data('petId'), petId)
+    assert.equal(await edit.data('form.type'), 'weight')
     await (await h.inputByLabel(edit, '体重(公斤)')).input('4.5')
     await (await edit.$('.page-record-edit__photo--add')).tap()
     await h.waitUntil(async () => (await edit.data('photos')).length === 1, '选好的照片出现在表单里')

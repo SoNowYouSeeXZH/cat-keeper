@@ -23,8 +23,9 @@
     </view>
   </scroll-view>
 
-  <view wx:if="{{loaded && items.length === 0}}" class="empty-state">
-    <image class="empty-state__img" src="/assets/emoji/check.png" />
+  <!-- 提醒空态使用轻量主题图标，避免立体表情抢过正文；不同状态也各有对应含义 -->
+  <view wx:if="{{loaded && items.length === 0}}" class="empty-state empty-state--reminder">
+    <image class="empty-state__img" mode="aspectFit" src="{{status === 'pending' ? '/assets/icons/reminder-empty.svg' : status === 'done' ? '/assets/icons/reminder-done.svg' : '/assets/icons/reminder-cancelled.svg'}}" />
     <view class="empty-state__desc">{{status === 'pending' ? '没有待办的提醒' : status === 'done' ? '还没有完成过提醒' : '没有取消过的提醒'}}</view>
   </view>
 

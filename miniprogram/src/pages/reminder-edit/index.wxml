@@ -56,8 +56,8 @@
       <button class="btn btn--primary" loading="{{saving}}" disabled="{{saving}}" bindtap="__onSave">保存</button>
     </view>
   </block>
-  <view wx:else class="empty-state">
-    <image class="empty-state__img" src="{{status === 'done' ? '/assets/emoji/check.png' : '/assets/emoji/no-entry.png'}}" />
+  <view wx:else class="empty-state empty-state--reminder">
+    <image class="empty-state__img" mode="aspectFit" src="{{status === 'done' ? '/assets/icons/reminder-done.svg' : '/assets/icons/reminder-cancelled.svg'}}" />
     <view class="empty-state__desc">这条提醒已经{{status === 'done' ? '完成' : '取消'}}了</view>
   </view>
 </view>

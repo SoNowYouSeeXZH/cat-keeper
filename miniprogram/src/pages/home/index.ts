@@ -261,6 +261,21 @@ Page<PageData, PageCustom>({
     if (this.data.current) wx.navigateTo({ url: `/pages/pet-detail/index?id=${this.data.current.id}` })
   },
 
+  // 从首页体重卡片直接开始记录当前猫咪的称重，少绕一步进入猫咪档案
+  __onAddWeight() {
+    if (this.data.current) {
+      wx.navigateTo({ url: `/pages/record-edit/index?petId=${this.data.current.id}&type=weight` })
+    }
+  },
+
+  // 年龄由生日计算；这两个入口都编辑当前猫咪的资料，并告诉编辑页要定位哪个字段
+  __onEditPetField(e: TapEvent<{ field: 'birthday' | 'neutered' }>) {
+    if (!this.data.current) return
+    const field = e.currentTarget.dataset.field
+    if (field !== 'birthday' && field !== 'neutered') return
+    wx.navigateTo({ url: `/pages/pet-edit/index?id=${this.data.current.id}&field=${field}` })
+  },
+
   __onAddPet() {
     wx.navigateTo({ url: '/pages/pet-edit/index' })
   },

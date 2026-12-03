@@ -23,10 +23,18 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   today: string
   canUpload: boolean
   primaryColor: string
+  /** 首页快捷入口要定位的资料字段；普通新建、编辑时为空 */
+  focusField: 'birthday' | 'neutered' | ''
+  loading: boolean
+  loadFailed: boolean
   saving: boolean
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
+  /** 页面首次渲染和资料预填是两件异步工作，两者完成后才能滚动定位 */
+  __ready: boolean
+  __formReady: boolean
+  __focusField(): void
   __onNameInput(e: InputEvent): void
   __onBreedInput(e: InputEvent): void
   __onNoteInput(e: InputEvent): void
