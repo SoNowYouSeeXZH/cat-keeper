@@ -5,7 +5,8 @@ import { refreshBadges } from '../../utils/badge'
 import { dateBlock, monthLabel } from '../../utils/date'
 import { centsToYuan, gramsToKg, RECORD_TYPES, typeIcon, typeLabel } from '../../utils/format'
 import { openRecordActions } from '../../utils/record'
-import { getCurrentPetId, hintLearned, markHintLearned, pickCurrentPet, setCurrentPetId, showError } from '../../utils/ui'
+import { ApiError } from '../../utils/request'
+import { getCurrentPetId, hintLearned, markHintLearned, setCurrentPetId } from '../../utils/ui'
 import { displayImages } from '../../utils/upload'
 import { PageCustom, PageData, RecordGroup, RecordItem } from './index.type'
 
@@ -76,7 +77,8 @@ Page<PageData, PageCustom>({
     groups: [],
     total: 0,
     cursor: '',
-    loading: false,
+    loading: true,
+    loadError: '',
     finished: false,
     loaded: false,
     recordHint: false,
@@ -84,11 +86,16 @@ Page<PageData, PageCustom>({
 
   // 只在逻辑里用、不参与渲染，所以挂在页面实例上，不放进 data
   __seq: 0,
+  __retryMode: 'init',
 
   // tab 页切回来时也要刷新：可能刚在别的页面加了记录，或者切换了当前的猫
   onShow() {
     this.__init()
     refreshBadges() // 角标只能在 tab 页里设置，所以三个 tab 页显示时都刷新一次
+  },
+
+  onUnload() {
+    this.__seq++ // 同时作废初始化、筛选和分页中的旧请求。
   },
 
   // 下拉刷新和切回来一样，猫咪列表也重新查一次
@@ -98,32 +105,55 @@ Page<PageData, PageCustom>({
 
   // 滚动到底部时加载下一页
   onReachBottom() {
-    this.__loadMore()
+    // 出错后等用户明确重试，滚动事件不能悄悄清掉错误提示。
+    if (!this.data.loadError) this.__loadMore()
   },
 
   async __init() {
+    // 猫咪列表也属于初始化，序号从登录等待前开始，防止旧初始化覆盖新筛选。
+    const seq = ++this.__seq
+    this.setData({ loading: true, loadError: '' })
     try {
       const pets = await api.listPets()
-      // 先读出上次选中的猫：它不在列表里时，pickCurrentPet 会把它改成第一只
+      if (seq !== this.__seq) return
+      // 先确定猫咪再写入共享选择，归档猫请求失败时不能提前改掉原选择。
       const savedId = getCurrentPetId()
-      let current = pickCurrentPet(pets)
+      let current = pets.find((p) => p.id === savedId) || pets[0] || null
       // 当前的猫可能已经归档（从归档猫的档案页点「查看全部记录」进来），列表里没有，单独查一次
       if (savedId && (!current || current.id !== savedId)) {
-        const archived = await api.getPet(savedId).catch(() => null)
+        const archived = await api.getPet(savedId).catch((err: unknown) => {
+          // 真正不存在才回退；网络失败不能冒充这只猫已被删除。
+          if (err instanceof ApiError && err.code === 'PET_NOT_FOUND') return null
+          throw err
+        })
+        if (seq !== this.__seq) return
         if (archived) {
           current = archived
-          setCurrentPetId(archived.id)
         }
       }
+      if (current) setCurrentPetId(current.id)
       // 还是同一只猫就在后台刷新；换了猫（包括第一次进来）才清空列表
       const prev = this.data.currentPet
       const samePet = prev !== null && current !== null && prev.id === current.id
       // 首页「最近记录」里长按过，这里的提示也不再显示：两处是同一种长按
       this.setData({ pets, currentPet: current, recordHint: !hintLearned('record') })
-      await this.__reload(!samePet)
+      await this.__reload(!samePet || !this.data.loaded)
     } catch (err) {
-      showError(err)
+      if (seq !== this.__seq) return
+      this.__retryMode = 'init'
+      const message = err instanceof Error && err.message ? err.message : '加载失败，请稍后重试'
+      this.setData({
+        loading: false,
+        loadError: this.data.loaded ? `刷新失败，当前为上次内容：${message}` : message,
+      })
     }
+  },
+
+  __onRetry() {
+    if (this.data.loading) return Promise.resolve()
+    if (this.__retryMode === 'more') return this.__loadMore()
+    if (this.__retryMode === 'reload') return this.__reload(!this.data.loaded)
+    return this.__init()
   },
 
   /**
@@ -134,6 +164,9 @@ Page<PageData, PageCustom>({
    */
   async __reload(clear: boolean) {
     const seq = ++this.__seq
+    this.__retryMode = 'reload'
+    // 后台刷新也占用 loading，避免旧分页同时接到正在替换的列表上。
+    this.setData({ loading: true, loadError: '' })
     const pet = this.data.currentPet
     if (!pet) {
       this.setData({ groups: [], total: 0, cursor: '', finished: false, loading: false, loaded: true })
@@ -160,8 +193,11 @@ Page<PageData, PageCustom>({
       })
     } catch (err) {
       if (seq !== this.__seq) return
-      this.setData({ loading: false })
-      showError(err)
+      const message = err instanceof Error && err.message ? err.message : '加载失败，请稍后重试'
+      this.setData({
+        loading: false,
+        loadError: this.data.loaded ? `刷新失败，当前为上次内容：${message}` : message,
+      })
     }
   },
 
@@ -171,7 +207,7 @@ Page<PageData, PageCustom>({
     // cursor 为空：列表还没加载出来、刚被清空，或者已经到底了，都没有下一页可加载
     if (!pet || this.data.loading || !cursor) return
     const seq = this.__seq
-    this.setData({ loading: true })
+    this.setData({ loading: true, loadError: '' })
     try {
       const page = await api.listRecords(pet.id, {
         type: this.data.filterType || undefined,
@@ -191,8 +227,9 @@ Page<PageData, PageCustom>({
       })
     } catch (err) {
       if (seq !== this.__seq || cursor !== this.data.cursor) return
-      this.setData({ loading: false })
-      showError(err)
+      this.__retryMode = 'more'
+      const message = err instanceof Error && err.message ? err.message : '请稍后重试'
+      this.setData({ loading: false, loadError: `下一页加载失败，已有记录已保留：${message}` })
     }
   },
 

@@ -1,5 +1,7 @@
-<view class="page-mine" wx:if="{{loaded}}">
+<view class="page-mine">
   <view class="page-title">我的</view>
+  <page-state variant="mine" loading="{{loading && !loaded}}" error="{{loadError}}" bind:retry="__onRetry" />
+  <block wx:if="{{loaded}}">
 
   <!-- 家庭卡：家庭名 + 成员首字圆圈，下面是成员列表和邀请按钮。主人点家庭名可以改 -->
   <view class="card">
@@ -44,8 +46,10 @@
     <view class="cell" bindtap="__onOpenMessages">
       <text class="cell__label">消息</text>
       <view class="cell__value">
-        <text wx:if="{{unread > 0}}" class="tag tag--danger">{{unread}} 条未读</text>
-        <text wx:else class="muted">没有新消息</text>
+        <text wx:if="{{unreadKnown && unread > 0}}" class="tag tag--danger">{{unread}} 条未读</text>
+        <text wx:elif="{{unreadKnown}}" class="muted">没有新消息</text>
+        <text wx:else class="muted">暂未获取</text>
+        <text wx:if="{{unreadError}}" class="card__link" catchtap="__onRetry"> · 重试</text>
       </view>
       <text class="cell__arrow">›</text>
     </view>
@@ -102,6 +106,7 @@
     <view>喵管家 · 数据只在你的家庭内可见</view>
     <view>图标：Phosphor Icons、Microsoft Fluent Emoji</view>
   </view>
+  </block>
 
   <profile-sheet
     id="profile-sheet"

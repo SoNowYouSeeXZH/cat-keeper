@@ -13,6 +13,8 @@ export interface MemberItem {
 }
 
 export interface PageData extends WechatMiniprogram.Page.DataOption {
+  loading: boolean
+  loadError: string
   loaded: boolean
   householdName: string
   myUserId: number
@@ -22,6 +24,9 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   archivedPets: { id: number; name: string }[]
   /** 未读消息数 */
   unread: number
+  /** 成功查过才知道是否有新消息；失败时保留旧数字，但不更新角标。 */
+  unreadKnown: boolean
+  unreadError: boolean
   /** 提醒推送额度；服务端没配置模板、小程序也没填模板 ID 时为 null，不显示这张卡片 */
   credit: SubscriptionStatus | null
   devMode: boolean
@@ -33,7 +38,10 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
+  /** 防止迟到的刷新覆盖新资料 */
+  __loadSeq: number
   __load(): Promise<void>
+  __onRetry(): Promise<void>
   __onRenameHousehold(): Promise<void>
   __onEditName(): void
   __onNameSave(e: ComponentEvent<{ name: string }>): Promise<void>

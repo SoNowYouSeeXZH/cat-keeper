@@ -14,32 +14,52 @@ Page<PageData, PageCustom>({
   data: {
     cats: [],
     total: 0,
-    loading: false,
+    loading: true,
+    loaded: false,
+    loadError: '',
     showForm: false,
     editingId: null,
     form: defaultForm(),
     uploading: false,
   },
 
-  onLoad() {
+  __loadSeq: 0,
+  __destroyed: false,
+
+  onShow() {
+    // 首进也会触发 onShow，只在这里加载，避免 onLoad 再发一次。
     this.__loadCats()
   },
 
-  onShow() {
-    // 每次显示时刷新列表
-    this.__loadCats()
+  onUnload() {
+    this.__destroyed = true
+    this.__loadSeq++ // 关闭页面后，不再接收旧列表响应。
+  },
+
+  onPullDownRefresh() {
+    this.__loadCats().then(() => wx.stopPullDownRefresh())
+  },
+
+  __onRetry() {
+    if (this.data.loading) return Promise.resolve()
+    return this.__loadCats()
   },
 
   async __loadCats() {
-    if (this.data.loading) return
-    this.setData({ loading: true })
+    if (this.__destroyed) return
+    const seq = ++this.__loadSeq
+    this.setData({ loading: true, loadError: '' })
     try {
       const res = await request<{ cats: StreetCat[]; total: number }>('GET', '/street-cats')
-      this.setData({ cats: res.cats || [], total: res.total })
+      if (seq !== this.__loadSeq) return
+      this.setData({ cats: res.cats, total: res.total, loaded: true })
     } catch (e) {
+      if (seq !== this.__loadSeq) return
       console.error('加载街猫列表失败', e)
+      const message = e instanceof Error && e.message ? e.message : '加载失败，请稍后重试'
+      this.setData({ loadError: this.data.loaded ? `刷新失败，当前为上次内容：${message}` : message })
     } finally {
-      this.setData({ loading: false })
+      if (seq === this.__loadSeq) this.setData({ loading: false })
     }
   },
 
@@ -75,6 +95,7 @@ Page<PageData, PageCustom>({
   // 选择照片
   async __onChoosePhoto() {
     const res = await wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'] })
+    if (this.__destroyed) return
     if (!res.tempFiles.length) return
     const tempPath = res.tempFiles[0].tempFilePath
     this.setData({ 'form.photo': tempPath })
@@ -107,6 +128,7 @@ Page<PageData, PageCustom>({
   },
 
   async __onSave() {
+    if (this.__destroyed || this.data.uploading) return
     const { form, editingId } = this.data
     if (!form.location.trim()) {
       wx.showToast({ title: '请填写地点', icon: 'none' })
@@ -119,6 +141,7 @@ Page<PageData, PageCustom>({
       if (photoUrl && photoUrl.startsWith('wxfile://')) {
         photoUrl = await this.__uploadPhoto(photoUrl)
       }
+      if (this.__destroyed) return
 
       const payload = {
         nickname: form.nickname.trim(),
@@ -130,24 +153,28 @@ Page<PageData, PageCustom>({
 
       if (editingId) {
         await request('PUT', `/street-cats/${editingId}`, payload)
+        if (this.__destroyed) return
         wx.showToast({ title: '已更新', icon: 'success' })
       } else {
         await request('POST', '/street-cats', payload)
+        if (this.__destroyed) return
         wx.showToast({ title: '已保存', icon: 'success' })
       }
       this.__onCloseForm()
       this.__loadCats()
     } catch (e) {
+      if (this.__destroyed) return
       console.error('保存失败', e)
       wx.showToast({ title: '保存失败', icon: 'none' })
     } finally {
-      this.setData({ uploading: false })
+      if (!this.__destroyed) this.setData({ uploading: false })
     }
   },
 
   async __uploadPhoto(tempPath: string): Promise<string> {
     // 压缩图片
     const compressed = await wx.compressImage({ src: tempPath, quality: 60 })
+    if (this.__destroyed) throw new Error('页面已关闭')
     const filePath = compressed.tempFilePath
 
     // 上传到云存储
@@ -157,14 +184,17 @@ Page<PageData, PageCustom>({
   },
 
   async __onDelete(e: WechatMiniprogram.TouchEvent) {
+    if (this.__destroyed) return
     const id = e.currentTarget.dataset.id as number
     const res = await wx.showModal({ title: '确认删除', content: '删除后无法恢复' })
-    if (!res.confirm) return
+    if (!res.confirm || this.__destroyed) return
     try {
       await request('DELETE', `/street-cats/${id}`)
+      if (this.__destroyed) return
       wx.showToast({ title: '已删除', icon: 'success' })
       this.__loadCats()
     } catch (e) {
+      if (this.__destroyed) return
       console.error('删除失败', e)
       wx.showToast({ title: '删除失败', icon: 'none' })
     }

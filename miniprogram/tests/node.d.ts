@@ -12,6 +12,8 @@ declare module 'node:assert/strict' {
   export function equal(actual: unknown, expected: unknown, message?: string): void
   export function deepEqual(actual: unknown, expected: unknown, message?: string): void
   export function ok(value: unknown, message?: string): asserts value
+  export function match(actual: string, expected: RegExp, message?: string): void
+  export function rejects(promise: Promise<unknown>, check: (err: unknown) => boolean): Promise<void>
 }
 
 // 回归测试读取真实模板，并在隔离环境中执行页面代码；这些能力不需要额外安装依赖。

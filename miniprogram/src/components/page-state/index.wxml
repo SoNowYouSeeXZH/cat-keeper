@@ -1,0 +1,94 @@
+<view wx:if="{{loading}}" class="page-state page-state--{{variant}}">
+  <view class="page-state__waiting">正在加载，首次打开可能需要稍等</view>
+
+  <!-- 占位保留各页卡片的形状，不用假数据冒充加载结果。 -->
+  <block wx:if="{{variant === 'home'}}">
+    <view class="page-state__heading">
+      <view class="page-state__bone page-state__line page-state__line--title"></view>
+      <view class="page-state__bone page-state__line"></view>
+    </view>
+    <view class="page-state__chips">
+      <view wx:for="{{slots}}" wx:key="*this" class="page-state__bone page-state__avatar"></view>
+    </view>
+    <view class="page-state__card">
+      <view class="page-state__row">
+        <view class="page-state__bone page-state__avatar page-state__avatar--hero"></view>
+        <view class="page-state__body">
+          <view class="page-state__bone page-state__line page-state__line--title"></view>
+          <view class="page-state__bone page-state__line"></view>
+        </view>
+      </view>
+      <view class="page-state__grid">
+        <view wx:for="{{slots}}" wx:key="*this" class="page-state__bone page-state__stat"></view>
+      </view>
+    </view>
+    <view class="page-state__card">
+      <view class="page-state__bone page-state__line page-state__line--title"></view>
+      <view class="page-state__grid">
+        <view wx:for="{{quickSlots}}" wx:key="*this" class="page-state__bone page-state__quick"></view>
+      </view>
+    </view>
+    <view class="page-state__card">
+      <view wx:for="{{slots}}" wx:key="*this" class="page-state__row">
+        <view class="page-state__bone page-state__icon"></view>
+        <view class="page-state__body">
+          <view class="page-state__bone page-state__line"></view>
+          <view class="page-state__bone page-state__line page-state__line--short"></view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:elif="{{variant === 'records'}}">
+    <view class="page-state__chips">
+      <view wx:for="{{quickSlots}}" wx:key="*this" class="page-state__bone page-state__chip"></view>
+    </view>
+    <view class="page-state__card">
+      <view class="page-state__bone page-state__line page-state__line--short"></view>
+      <view wx:for="{{slots}}" wx:key="*this" class="page-state__row page-state__row--record">
+        <view class="page-state__bone page-state__icon"></view>
+        <view class="page-state__body">
+          <view class="page-state__bone page-state__line"></view>
+          <view class="page-state__bone page-state__line page-state__line--short"></view>
+        </view>
+        <view class="page-state__bone page-state__thumb"></view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:elif="{{variant === 'street'}}">
+    <view wx:for="{{slots}}" wx:key="*this" class="page-state__card page-state__row">
+      <view class="page-state__bone page-state__photo"></view>
+      <view class="page-state__body">
+        <view class="page-state__bone page-state__line page-state__line--title"></view>
+        <view class="page-state__bone page-state__line"></view>
+        <view class="page-state__bone page-state__line page-state__line--short"></view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:elif="{{variant === 'mine'}}">
+    <view class="page-state__card">
+      <view class="page-state__bone page-state__line page-state__line--title"></view>
+      <view class="page-state__bone page-state__line"></view>
+      <view wx:for="{{slots}}" wx:key="*this" class="page-state__row">
+        <view class="page-state__bone page-state__avatar"></view>
+        <view class="page-state__body">
+          <view class="page-state__bone page-state__line"></view>
+        </view>
+      </view>
+      <view class="page-state__bone page-state__button"></view>
+    </view>
+    <view class="page-state__card">
+      <view wx:for="{{slots}}" wx:key="*this" class="page-state__row">
+        <view class="page-state__bone page-state__line"></view>
+      </view>
+    </view>
+  </block>
+</view>
+
+<view wx:elif="{{error}}" class="page-state__error">
+  <view class="page-state__error-title">加载未完成</view>
+  <view class="page-state__error-text">{{error}}</view>
+  <button class="page-state__retry" bindtap="__onRetry">重试</button>
+</view>

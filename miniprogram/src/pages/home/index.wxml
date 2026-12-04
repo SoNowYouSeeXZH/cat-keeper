@@ -1,4 +1,5 @@
 <view class="page-home">
+  <page-state variant="home" loading="{{loading && !loaded}}" error="{{loadError}}" bind:retry="__onRetry" />
   <!-- 还没有猫：整页空状态 -->
   <block wx:if="{{loaded && pets.length === 0}}">
     <view class="page-title">{{greetingText}}</view>

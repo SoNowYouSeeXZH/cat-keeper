@@ -67,6 +67,8 @@ function summarize(items: ReminderItem[]): string {
 
 Page<PageData, PageCustom>({
   data: {
+    loading: true,
+    loadError: '',
     loaded: false,
     greetingText: '',
     summaryText: '',
@@ -97,17 +99,30 @@ Page<PageData, PageCustom>({
     this.__load()
   },
 
+  onUnload() {
+    this.__loadSeq++ // 页面销毁后，未完成的请求不能再更新它。
+  },
+
   onPullDownRefresh() {
     this.__load().then(() => wx.stopPullDownRefresh())
   },
 
+  __onRetry() {
+    if (this.data.loading) return Promise.resolve()
+    return this.__load()
+  },
+
   async __load() {
     const seq = ++this.__loadSeq
+    // 登录也可能要等待，先展示骨架；刷新不清空已成功的内容。
+    this.setData({ loading: true, loadError: '' })
     try {
       const [me, pets] = await Promise.all([api.me(), api.listPets()])
       if (seq !== this.__loadSeq) return
       // 未读消息数只用来更新「我的」tab 的角标，查不到也不影响首页
-      api.unreadMessages().then(setUnreadBadge, () => undefined)
+      api.unreadMessages().then((count) => {
+        if (seq === this.__loadSeq) setUnreadBadge(count)
+      }, () => undefined)
       const greetingText = `${greeting()}${me.display_name ? `，${me.display_name}` : ''}`
       // 还没设称呼、也没问过：请用户设一个，家人才认得出是谁。只问一次，可以跳过
       const profilePrompt = me.display_name === '' && !profilePrompted(me.user_id)
@@ -132,7 +147,7 @@ Page<PageData, PageCustom>({
         return
       }
       // 四个请求互不依赖，同时发出；头像也同时下载成本地文件（iPhone 上直接显示不了 http 的图片，见 displayImage）。
-      // 统计只用来拼「小发现」，查不到时少说几句（只剩体重和年龄），不影响首页的其他内容
+      // 提醒和记录失败不能冒充空数据；统计仅用于补充「小发现」，失败仍可展示其他内容。
       const [reminders, page, weights, stats, avatars] = await Promise.all([
         api.listReminders({ until: addDays(today(), REMINDER_DAYS) }),
         api.listRecords(current.id, { limit: 3 }),
@@ -178,7 +193,11 @@ Page<PageData, PageCustom>({
       })
     } catch (err) {
       if (seq !== this.__loadSeq) return
-      showError(err)
+      const message = err instanceof Error && err.message ? err.message : '加载失败，请稍后重试'
+      this.setData({ loadError: this.data.loaded ? `刷新失败，当前为上次内容：${message}` : message })
+    } finally {
+      // 旧请求结束不能关闭新请求的骨架。
+      if (seq === this.__loadSeq) this.setData({ loading: false })
     }
   },
 

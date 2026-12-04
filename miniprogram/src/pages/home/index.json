@@ -2,6 +2,7 @@
   "navigationBarTitleText": "喵管家",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "page-state": "/components/page-state/index",
     "profile-sheet": "/components/profile-sheet/index"
   }
 }

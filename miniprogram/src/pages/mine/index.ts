@@ -1,7 +1,8 @@
 import { config } from '../../config'
 import { ComponentEvent, TapEvent } from '../../types/events'
 import { api } from '../../utils/api'
-import { refreshBadges } from '../../utils/badge'
+import { setTodoBadge, setUnreadBadge } from '../../utils/badge'
+import { today } from '../../utils/date'
 import { devOpenId, ensureSession } from '../../utils/request'
 import { addReminderCredit } from '../../utils/subscribe'
 import { theme } from '../../utils/theme'
@@ -16,6 +17,8 @@ async function restart(): Promise<void> {
 
 Page<PageData, PageCustom>({
   data: {
+    loading: true,
+    loadError: '',
     loaded: false,
     householdName: '',
     myUserId: 0,
@@ -24,6 +27,8 @@ Page<PageData, PageCustom>({
     members: [],
     archivedPets: [],
     unread: 0,
+    unreadKnown: false,
+    unreadError: false,
     credit: null,
     devMode: config.devMode,
     devMockUser: config.devMode && !config.devWxLogin,
@@ -31,21 +36,34 @@ Page<PageData, PageCustom>({
     nameSheet: false,
   },
 
+  __loadSeq: 0,
+
   onShow() {
     this.__load()
   },
 
+  onUnload() {
+    this.__loadSeq++ // 注销或重新进入后，旧响应不能回写已销毁的页面。
+  },
+
+  __onRetry() {
+    if (this.data.loading) return Promise.resolve()
+    return this.__load()
+  },
+
   async __load() {
+    const seq = ++this.__loadSeq
+    this.setData({ loading: true, loadError: '' })
     try {
-      const [me, household, archived, credit, badges] = await Promise.all([
+      const [me, household, archived, credit, unread] = await Promise.all([
         api.me(),
         api.household(),
         api.listPets(true),
-        // 推送额度只是附加信息，查不到也不影响这一页的其他内容
-        api.subscription().catch(() => null),
-        // 顺便更新两个 tab 角标；查不到时返回 null
-        refreshBadges(),
+        // 附加信息失败时保留旧值，不让额度或角标接口拖住家庭信息的展示。
+        api.subscription().catch(() => this.data.credit),
+        api.unreadMessages().catch(() => null),
       ])
+      if (seq !== this.__loadSeq) return
       const isOwner = me.role === 'owner'
       const members: MemberItem[] = household.members.map((m) => {
         let action: MemberItem['action'] = ''
@@ -69,13 +87,25 @@ Page<PageData, PageCustom>({
         isOwner,
         members,
         archivedPets: archived.map((p) => ({ id: p.id, name: p.name })),
-        unread: badges ? badges.unread : this.data.unread,
+        unread: unread === null ? this.data.unread : unread,
+        unreadKnown: unread !== null || this.data.unreadKnown,
+        unreadError: unread === null,
         // 服务端配了模板、小程序也填了模板 ID，才能弹授权和推送
         credit: credit && credit.enabled && config.reminderTemplateId ? credit : null,
         devOpenId: devOpenId(),
       })
+      // 失败不是 0 条消息；不要清掉其他 tab 刚更新的角标。
+      if (unread !== null) setUnreadBadge(unread)
+      // 待办角标属于附加信息，不参与本页内容的成功判断。
+      api.listReminders({ until: today() }).then((items) => {
+        if (seq === this.__loadSeq) setTodoBadge(items.length)
+      }, () => undefined)
     } catch (err) {
-      showError(err)
+      if (seq !== this.__loadSeq) return
+      const message = err instanceof Error && err.message ? err.message : '加载失败，请稍后重试'
+      this.setData({ loadError: this.data.loaded ? `刷新失败，当前为上次内容：${message}` : message })
+    } finally {
+      if (seq === this.__loadSeq) this.setData({ loading: false })
     }
   },
 

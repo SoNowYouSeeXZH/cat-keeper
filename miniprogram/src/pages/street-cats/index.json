@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "街道上的猫",
-  "usingComponents": {}
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "page-state": "/components/page-state/index"
+  }
 }

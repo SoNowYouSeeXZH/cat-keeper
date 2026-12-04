@@ -2,6 +2,7 @@
   <!-- 顶部标题 -->
   <view class="page-title">街道上的猫</view>
   <view class="page-subtitle">记录你在街头巷尾遇见的流浪猫</view>
+  <page-state variant="street" loading="{{loading && !loaded}}" error="{{loadError}}" bind:retry="__onRetry" />
 
   <!-- 空状态 -->
   <view wx:if="{{loaded && cats.length === 0 && !showForm}}" class="empty-state">
@@ -11,13 +12,13 @@
   </view>
 
   <!-- 猫咪列表 -->
-  <view wx:if="{{loaded && cats.length > 0 && !showForm}}" class="page-street-cats__list">
+  <view wx:if="{{loaded && cats.length > 0}}" class="page-street-cats__list">
     <view
       wx:for="{{cats}}"
       wx:key="id"
       class="page-street-cats__card"
       data-id="{{item.id}}"
-      bindtap="__onCatTap"
+      bindtap="__onCardTap"
     >
       <!-- 照片 -->
       <view class="page-street-cats__photo-wrap">
@@ -26,8 +27,8 @@
           class="page-street-cats__photo"
           src="{{item.photo}}"
           mode="aspectFill"
-          data-photo="{{item.photo}}"
-          catchtap="__onPreviewPhoto"
+          data-url="{{item.photo}}"
+          catchtap="__onPhotoTap"
         />
         <view wx:else class="page-street-cats__no-photo">🐾</view>
       </view>
@@ -37,13 +38,13 @@
         <view class="page-street-cats__name">{{item.nickname || '无名猫咪'}}</view>
         <view class="page-street-cats__meta">
           <text class="page-street-cats__location">📍 {{item.location}}</text>
-          <text class="page-street-cats__date">{{item.date}}</text>
+          <text class="page-street-cats__date">{{item.foundDate}}</text>
         </view>
         <view wx:if="{{item.description}}" class="page-street-cats__desc">{{item.description}}</view>
       </view>
 
       <!-- 删除按钮 -->
-      <view class="page-street-cats__delete" data-id="{{item.id}}" catchtap="__onDeleteTap">×</view>
+      <view class="page-street-cats__delete" data-id="{{item.id}}" catchtap="__onDelete">×</view>
     </view>
   </view>
 

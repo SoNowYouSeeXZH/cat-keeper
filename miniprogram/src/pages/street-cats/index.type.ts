@@ -21,6 +21,9 @@ export interface PageData {
   cats: StreetCat[]
   total: number
   loading: boolean
+  /** 成功后才允许列表或空态出现，刷新失败保留旧列表 */
+  loaded: boolean
+  loadError: string
   showForm: boolean
   editingId: number | null
   form: StreetCatForm
@@ -28,7 +31,11 @@ export interface PageData {
 }
 
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
+  __loadSeq: number
+  /** 销毁后不能由迟到的保存回调重新发起加载。 */
+  __destroyed: boolean
   __loadCats(): Promise<void>
+  __onRetry(): Promise<void>
   __onAddTap(): void
   __onCardTap(e: WechatMiniprogram.TouchEvent): void
   __onCloseForm(): void

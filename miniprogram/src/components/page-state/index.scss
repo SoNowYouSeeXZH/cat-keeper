@@ -1,0 +1,179 @@
+.page-state {
+  padding-top: 24rpx;
+
+  &__waiting {
+    padding: 0 var(--page-gutter);
+    color: var(--text-secondary);
+    font-size: 26rpx;
+    line-height: 1.5;
+  }
+
+  &__heading {
+    padding: 24rpx var(--page-gutter) 0;
+  }
+
+  &__card {
+    margin: var(--card-gap) var(--page-gutter);
+    padding: var(--card-padding);
+    border-radius: var(--card-radius);
+    background: var(--bg-card);
+    box-shadow: 0 4rpx 20rpx var(--shadow-color);
+  }
+
+  // 用现有暖灰变量和轻微呼吸动画，避免强闪烁。
+  &__bone {
+    flex-shrink: 0;
+    border-radius: 12rpx;
+    background: var(--border-color);
+    animation: page-state-breathe 1.8s ease-in-out infinite;
+  }
+
+  &__line {
+    width: 80%;
+    height: 24rpx;
+    margin: 12rpx 0;
+
+    &--title {
+      width: 60%;
+      height: 36rpx;
+    }
+
+    &--short {
+      width: 40%;
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 24rpx;
+    padding-top: 20rpx;
+    padding-bottom: 20rpx;
+
+    &--record + &--record {
+      border-top: 1rpx solid var(--border-color);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__chips,
+  &__grid {
+    display: flex;
+    gap: 16rpx;
+  }
+
+  &__chips {
+    padding: 24rpx var(--page-gutter) 0;
+    overflow: hidden;
+  }
+
+  &__grid {
+    margin-top: 24rpx;
+  }
+
+  &__avatar {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 50%;
+
+    &--hero {
+      width: 120rpx;
+      height: 120rpx;
+    }
+  }
+
+  &__icon {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 50%;
+  }
+
+  &__chip {
+    width: 120rpx;
+    height: 56rpx;
+    border-radius: 999rpx;
+  }
+
+  &__stat,
+  &__quick {
+    flex: 1;
+    height: 104rpx;
+    border-radius: 20rpx;
+  }
+
+  &__thumb {
+    width: 104rpx;
+    height: 104rpx;
+  }
+
+  &__photo {
+    width: 160rpx;
+    height: 160rpx;
+    border-radius: 16rpx;
+  }
+
+  &__button {
+    height: var(--btn-height);
+    margin-top: 24rpx;
+    border-radius: 999rpx;
+  }
+
+  &__error {
+    margin: var(--card-gap) var(--page-gutter);
+    padding: var(--card-padding);
+    border: 1rpx solid var(--border-color);
+    border-radius: var(--card-radius);
+    background: var(--bg-card);
+    text-align: center;
+  }
+
+  &__error-title {
+    color: var(--text-title);
+    font-size: 32rpx;
+  }
+
+  &__error-text {
+    margin-top: 12rpx;
+    color: var(--text-secondary);
+    font-size: 26rpx;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+
+  &__retry {
+    width: auto !important;
+    margin: 24rpx 0 0;
+    border-radius: 999rpx;
+    background: var(--primary-color);
+    color: var(--text-on-primary);
+    font-size: 28rpx;
+    line-height: 2.8;
+
+    &::after {
+      border: none;
+    }
+
+    &.button-hover {
+      background: var(--primary-dark);
+    }
+  }
+
+  &--street &__card {
+    padding: 24rpx;
+  }
+}
+
+@keyframes page-state-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-state__bone {
+    animation: none;
+  }
+}

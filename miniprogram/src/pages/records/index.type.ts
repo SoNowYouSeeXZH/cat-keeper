@@ -34,6 +34,7 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
   total: number
   cursor: string
   loading: boolean
+  loadError: string
   /** 已经加载完所有记录 */
   finished: boolean
   /** 列表加载完成前不显示空状态，避免闪一下「还没有记录」 */
@@ -45,7 +46,10 @@ export interface PageData extends WechatMiniprogram.Page.DataOption {
 export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   /** 每次重新加载加一。请求回来时序号已经变了，说明之后又开始了新的加载，这次的结果作废 */
   __seq: number
+  /** 重试初始化、当前筛选，或失败的下一页，不能混用 */
+  __retryMode: 'init' | 'reload' | 'more'
   __init(): Promise<void>
+  __onRetry(): Promise<void>
   /** clear 为 true 时先清空列表（换了猫或筛选条件）；为 false 时后台刷新，数据回来前旧列表照常显示 */
   __reload(clear: boolean): Promise<void>
   __loadMore(): Promise<void>

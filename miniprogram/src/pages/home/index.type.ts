@@ -43,6 +43,9 @@ export interface BirthdayItem {
 }
 
 export interface PageData extends WechatMiniprogram.Page.DataOption {
+  loading: boolean
+  loadError: string
+  /** 只在完整加载成功后置为 true，刷新失败仍保留旧内容 */
   loaded: boolean
   greetingText: string
   summaryText: string
@@ -72,6 +75,7 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   /** 每次加载加一。异步请求回来时序号已经变了，说明结果已过期，不能覆盖新页面状态 */
   __loadSeq: number
   __load(): Promise<void>
+  __onRetry(): Promise<void>
   __onProfileSave(e: ComponentEvent<{ name: string }>): Promise<void>
   __onProfileSkip(): void
   __onPetTap(e: TapEvent<{ id: number }>): void
