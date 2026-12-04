@@ -1,0 +1,8 @@
+<button class="game-entry" hover-class="game-entry--pressed" disabled="{{opening}}" bindtap="__onOpen">
+  <text class="game-entry__icon" aria-hidden="true">🎮</text>
+  <view class="game-entry__body">
+    <view class="game-entry__title">{{entryText}}</view>
+    <view class="game-entry__desc">{{name}} · {{opening ? '正在打开…' : '微信小游戏'}}</view>
+  </view>
+  <text class="game-entry__arrow" aria-hidden="true">›</text>
+</button>

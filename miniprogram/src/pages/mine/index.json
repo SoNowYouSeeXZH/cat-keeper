@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "我的",
   "usingComponents": {
+    "game-entry": "/components/game-entry/index",
     "page-state": "/components/page-state/index",
     "profile-sheet": "/components/profile-sheet/index"
   }

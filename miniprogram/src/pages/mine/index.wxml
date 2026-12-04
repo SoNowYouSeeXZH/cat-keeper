@@ -103,10 +103,13 @@
   <button class="btn btn--danger page-mine__delete-account" bindtap="__onDeleteAccount">注销账号</button>
 
   <view class="muted page-mine__center page-mine__about">
-    <view>喵管家 · 数据只在你的家庭内可见</view>
+    <view>我家猫的日记簿 · 数据只在你的家庭内可见</view>
     <view>图标：Phosphor Icons、Microsoft Fluent Emoji</view>
   </view>
   </block>
+
+  <!-- 与首页共用游戏入口，不依赖家庭资料是否加载成功。 -->
+  <game-entry />
 
   <profile-sheet
     id="profile-sheet"

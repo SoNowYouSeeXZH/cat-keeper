@@ -1,8 +1,8 @@
 {
   "name": "cat-keeper",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "private": true,
-  "description": "喵管家微信小程序",
+  "description": "我家猫的日记簿微信小程序",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",

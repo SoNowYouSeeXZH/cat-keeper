@@ -1,7 +1,9 @@
 {
-  "navigationBarTitleText": "喵管家",
+  "navigationBarTitleText": "我家猫的日记簿",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "pet-avatar": "/components/pet-avatar/index",
+    "game-entry": "/components/game-entry/index",
     "page-state": "/components/page-state/index",
     "profile-sheet": "/components/profile-sheet/index"
   }

@@ -28,4 +28,10 @@ export const config = {
   serviceName: 'golang-6v1z',
   /** 「待办提醒」订阅消息模板 ID，和后端的 WX_REMINDER_TEMPLATE_ID 一致。为空时不弹订阅授权 */
   reminderTemplateId: '',
+  /** 游戏是独立的微信应用；这里填目标 AppID，不要替换日记簿自身的 AppID。 */
+  miniGame: {
+    name: '罗小小拼拼豆',
+    appId: 'wxe27b68162a39cd9a',
+    entryText: '猫咪休息了吗，我们也玩一会儿？',
+  },
 }

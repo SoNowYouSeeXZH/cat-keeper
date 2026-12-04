@@ -1,0 +1,56 @@
+.game-entry {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  width: auto !important;
+  margin: var(--card-gap) var(--page-gutter);
+  padding: 28rpx var(--card-padding);
+  border-radius: var(--card-radius);
+  background: var(--bg-card);
+  color: var(--text-title);
+  box-shadow: 0 4rpx 20rpx var(--shadow-color);
+  text-align: left;
+  line-height: 1.5;
+
+  &::after {
+    border: none;
+  }
+
+  &--pressed {
+    background: var(--border-color);
+  }
+
+  &[disabled] {
+    background: var(--bg-card);
+    color: var(--text-secondary);
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    font-size: 44rpx;
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // 文案较长，允许换行，不用省略号截断用户提供的句子。
+  &__title {
+    font-size: 28rpx;
+    font-weight: 500;
+    white-space: normal;
+  }
+
+  &__desc {
+    margin-top: 8rpx;
+    color: var(--text-secondary);
+    font-size: 24rpx;
+  }
+
+  &__arrow {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    font-size: 36rpx;
+  }
+}

@@ -1,9 +1,9 @@
 {
-  "description": "喵管家小程序。",
+  "description": "我家猫的日记簿小程序。",
   "miniprogramRoot": "src/",
   "compileType": "miniprogram",
   "appid": "wx0344f76f48baeb7d",
-  "projectname": "cat-keeper",
+  "projectname": "我家猫的日记簿",
   "libVersion": "3.18.0",
   "setting": {
     "es6": true,

@@ -14,7 +14,7 @@
     "pages/street-cats/index"
   ],
   "window": {
-    "navigationBarTitleText": "喵管家",
+    "navigationBarTitleText": "我家猫的日记簿",
     "navigationBarBackgroundColor": "#f7f2ec",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f7f2ec"

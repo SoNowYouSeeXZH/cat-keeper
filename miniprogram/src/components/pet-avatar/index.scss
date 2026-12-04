@@ -1,0 +1,44 @@
+.pet-avatar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--primary-light);
+
+  &__placeholder {
+    position: absolute;
+    top: 14%;
+    left: 14%;
+    width: 72%;
+    height: 72%;
+
+    &--loading {
+      animation: pet-avatar-breathe 1.8s ease-in-out infinite;
+    }
+  }
+
+  // 不用 hidden 或 wx:if="{{loaded}}" 阻止真实照片加载，只在成功之前保持透明。
+  &__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+
+    &--loaded {
+      opacity: 1;
+    }
+  }
+}
+
+@keyframes pet-avatar-breathe {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-avatar__placeholder--loading {
+    animation: none;
+  }
+}

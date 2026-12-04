@@ -1,0 +1,18 @@
+<view class="pet-avatar">
+  <!-- 默认图一直在底层，只有照片真正加载成功才隐藏，避免非空 src 加载失败时留白。 -->
+  <image
+    wx:if="{{!loaded}}"
+    class="pet-avatar__placeholder {{loading ? 'pet-avatar__placeholder--loading' : ''}}"
+    src="/assets/emoji/cat-face.png"
+  />
+  <image
+    wx:for="{{images}}"
+    wx:key="id"
+    src="{{item.src}}"
+    data-attempt="{{item.id}}"
+    mode="aspectFill"
+    class="pet-avatar__photo {{loaded ? 'pet-avatar__photo--loaded' : ''}}"
+    bindload="__onLoad"
+    binderror="__onError"
+  />
+</view>

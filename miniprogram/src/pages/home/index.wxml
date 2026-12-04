@@ -5,7 +5,7 @@
     <view class="page-title">{{greetingText}}</view>
     <view class="empty-state">
       <image class="empty-state__img" src="/assets/emoji/cat-face.png" />
-      <view class="empty-state__title">欢迎来到喵管家</view>
+      <view class="empty-state__title">欢迎来到我家猫的日记簿</view>
       <view class="empty-state__desc">记下疫苗、驱虫、体检和体重，到时间会提醒你。家里人也可以一起记。</view>
     </view>
     <button class="btn btn--primary" bindtap="__onAddPet">添加第一只猫</button>
@@ -83,8 +83,7 @@
     <view class="card" bindtap="__onOpenPet">
       <view class="page-home__hero">
         <view class="avatar avatar--md">
-          <image wx:if="{{current.avatar}}" src="{{current.avatar}}" mode="aspectFill" class="avatar__img" />
-          <image wx:else src="/assets/emoji/cat-face.png" class="avatar__img--default" />
+          <pet-avatar src="{{current.avatar}}" pet-id="{{current.id}}" />
         </view>
         <view class="page-home__hero-info">
           <view class="page-home__hero-name" style="color: {{current.titleColor}};">{{current.name}}</view>
@@ -205,12 +204,15 @@
     </view>
   </block>
 
+  <!-- 游戏入口不放在 loaded 分支内，首屏加载失败时也可以使用。 -->
+  <game-entry />
+
   <!-- 第一次登录时请用户设置称呼，可以直接用微信昵称。只问一次，点「以后再说」也不再出现。
        id 给界面自动化测试定位用：自定义组件在自动化接口里的标签名是组件路径，不能按 profile-sheet 选中 -->
   <profile-sheet
     id="profile-sheet"
     show="{{profilePrompt}}"
-    title="欢迎来到喵管家"
+    title="欢迎来到我家猫的日记簿"
     desc="设置一个称呼，家人在成员列表和动态里就能认出你"
     cancel-text="以后再说"
     bind:save="__onProfileSave"
