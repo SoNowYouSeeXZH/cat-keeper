@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	errStreetCatNotFound = apperr.NotFound("STREET_CAT_NOT_FOUND", "记录不存在")
+	errStreetCatNotFound  = apperr.NotFound("STREET_CAT_NOT_FOUND", "记录不存在")
 	errStreetCatForbidden = apperr.Forbidden("STREET_CAT_FORBIDDEN", "只能修改自己的记录")
 	errStreetCatInvalid   = apperr.Invalid("日期格式不正确")
 )
@@ -138,6 +138,9 @@ func (s *StreetCats) Update(ctx context.Context, id, userID uint64, input Street
 	cat.Description = input.Description
 	cat.Photo = input.Photo
 	if err := s.repo.Update(ctx, cat); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errStreetCatNotFound
+		}
 		return nil, err
 	}
 	dto := toStreetCatDTO(cat)

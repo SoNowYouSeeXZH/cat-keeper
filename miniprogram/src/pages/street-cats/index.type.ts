@@ -34,6 +34,10 @@ export interface PageCustom extends WechatMiniprogram.Page.CustomOption {
   __loadSeq: number
   /** 销毁后不能由迟到的保存回调重新发起加载。 */
   __destroyed: boolean
+  /** 每份表单的序号，防止选图的迟到回调写到另一条记录。 */
+  __formSeq: number
+  /** 编辑记录时原本的远程照片地址，未更换就保留，不重复压缩上传。 */
+  __savedPhoto: string
   __loadCats(): Promise<void>
   __onRetry(): Promise<void>
   __onAddTap(): void

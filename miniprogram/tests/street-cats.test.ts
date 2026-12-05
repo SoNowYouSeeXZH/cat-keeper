@@ -39,6 +39,7 @@ function createPage(): StreetPage {
       if (id === '@/utils/request') {
         return { request: () => { throw new Error('关闭表单不应该发送请求') } }
       }
+      if (id === '@/utils/ui' || id === '@/utils/upload') return {}
       throw new Error(`测试不支持的依赖：${id}`)
     },
   })

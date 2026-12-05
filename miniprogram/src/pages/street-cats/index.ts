@@ -1,5 +1,7 @@
 import { today } from '@/utils/date'
-import { request } from '@/utils/request'
+import { ApiError, request } from '@/utils/request'
+import { isCancel, showError } from '@/utils/ui'
+import { isUploaded, uploadImage } from '@/utils/upload'
 import type { StreetCat, StreetCatForm, PageData, PageCustom } from './index.type'
 
 const defaultForm = (): StreetCatForm => ({
@@ -25,6 +27,8 @@ Page<PageData, PageCustom>({
 
   __loadSeq: 0,
   __destroyed: false,
+  __formSeq: 0,
+  __savedPhoto: '',
 
   onShow() {
     // 首进也会触发 onShow，只在这里加载，避免 onLoad 再发一次。
@@ -64,13 +68,19 @@ Page<PageData, PageCustom>({
   },
 
   __onAddTap() {
+    if (this.__destroyed || this.data.uploading) return
+    this.__formSeq++
+    this.__savedPhoto = ''
     this.setData({ showForm: true, editingId: null, form: defaultForm() })
   },
 
   __onCardTap(e: WechatMiniprogram.TouchEvent) {
+    if (this.__destroyed || this.data.uploading) return
     const id = e.currentTarget.dataset.id as number
     const cat = this.data.cats.find((c) => c.id === id)
     if (!cat) return
+    this.__formSeq++
+    this.__savedPhoto = cat.photo
     this.setData({
       showForm: true,
       editingId: id,
@@ -85,6 +95,9 @@ Page<PageData, PageCustom>({
   },
 
   __onCloseForm() {
+    if (this.__destroyed || this.data.uploading) return
+    this.__formSeq++
+    this.__savedPhoto = ''
     this.setData({ showForm: false, editingId: null, form: defaultForm() })
   },
 
@@ -94,14 +107,21 @@ Page<PageData, PageCustom>({
 
   // 选择照片
   async __onChoosePhoto() {
-    const res = await wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'] })
-    if (this.__destroyed) return
-    if (!res.tempFiles.length) return
-    const tempPath = res.tempFiles[0].tempFilePath
-    this.setData({ 'form.photo': tempPath })
+    if (this.__destroyed || this.data.uploading) return
+    const seq = ++this.__formSeq
+    try {
+      const res = await wx.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['compressed'] })
+      // 用户可能在选图返回之前关闭或切换表单，旧照片不能填进新记录。
+      if (this.__destroyed || seq !== this.__formSeq || this.data.uploading || !res.tempFiles.length) return
+      this.setData({ 'form.photo': res.tempFiles[0].tempFilePath })
+    } catch (err) {
+      if (!this.__destroyed && seq === this.__formSeq && !isCancel(err)) showError(err)
+    }
   },
 
   __onRemovePhoto() {
+    if (this.__destroyed || this.data.uploading) return
+    this.__formSeq++
     this.setData({ 'form.photo': '' })
   },
 
@@ -112,18 +132,22 @@ Page<PageData, PageCustom>({
   },
 
   __onNicknameInput(e: WechatMiniprogram.Input) {
+    if (this.data.uploading) return
     this.setData({ 'form.nickname': e.detail.value })
   },
 
   __onLocationInput(e: WechatMiniprogram.Input) {
+    if (this.data.uploading) return
     this.setData({ 'form.location': e.detail.value })
   },
 
   __onDateChange(e: WechatMiniprogram.PickerChange) {
+    if (this.data.uploading) return
     this.setData({ 'form.date': e.detail.value as string })
   },
 
   __onDescInput(e: WechatMiniprogram.Input) {
+    if (this.data.uploading) return
     this.setData({ 'form.description': e.detail.value })
   },
 
@@ -135,13 +159,21 @@ Page<PageData, PageCustom>({
       return
     }
     this.setData({ uploading: true })
+    let stage: 'photo' | 'save' = 'save'
     try {
-      // 如果有本地图片，先上传到云存储
+      // 只有持久化地址能直接提交；http://tmp、/tmp 等临时路径也必须先上传。
       let photoUrl = form.photo
-      if (photoUrl && photoUrl.startsWith('wxfile://')) {
+      // 兼容旧记录中未更换的远程照片；但历史 http://tmp 临时地址不能当成持久化照片。
+      const keepRemotePhoto = photoUrl === this.__savedPhoto && /^https?:\/\/(?!tmp(?:[/:]|$))[^/]+\/.+/.test(photoUrl)
+      if (photoUrl && !isUploaded(photoUrl) && !keepRemotePhoto) {
+        stage = 'photo'
         photoUrl = await this.__uploadPhoto(photoUrl)
+        if (this.__destroyed) return
+        // 上传成功先记住地址。后端保存失败时，重试不会再次上传同一张照片。
+        this.setData({ 'form.photo': photoUrl })
       }
       if (this.__destroyed) return
+      stage = 'save'
 
       const payload = {
         nickname: form.nickname.trim(),
@@ -160,27 +192,24 @@ Page<PageData, PageCustom>({
         if (this.__destroyed) return
         wx.showToast({ title: '已保存', icon: 'success' })
       }
+      // 保存期间禁止关闭表单；只有成功后解除锁，才能关闭当前这一份表单。
+      this.setData({ uploading: false })
       this.__onCloseForm()
       this.__loadCats()
     } catch (e) {
       if (this.__destroyed) return
-      console.error('保存失败', e)
-      wx.showToast({ title: '保存失败', icon: 'none' })
+      // 后端的权限、日期等中文错误直接展示；上传失败与保存失败分开提示。
+      if (e instanceof ApiError) showError(e)
+      else showError(new ApiError(0, stage === 'photo' ? 'PHOTO_UPLOAD_FAILED' : 'STREET_CAT_SAVE_FAILED',
+        stage === 'photo' ? '照片上传失败，请稍后重试' : '保存失败，请稍后重试'))
     } finally {
       if (!this.__destroyed) this.setData({ uploading: false })
     }
   },
 
   async __uploadPhoto(tempPath: string): Promise<string> {
-    // 压缩图片
-    const compressed = await wx.compressImage({ src: tempPath, quality: 60 })
-    if (this.__destroyed) throw new Error('页面已关闭')
-    const filePath = compressed.tempFilePath
-
-    // 上传到云存储
-    const cloudPath = `street-cats/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`
-    const uploadRes = await wx.cloud.uploadFile({ cloudPath, filePath })
-    return uploadRes.fileID
+    // 复用记录照片的上传能力，兼容云存储与本地开发，不再维护单独的上传分支。
+    return uploadImage(tempPath, 'records', () => !this.__destroyed)
   },
 
   async __onDelete(e: WechatMiniprogram.TouchEvent) {
@@ -195,8 +224,7 @@ Page<PageData, PageCustom>({
       this.__loadCats()
     } catch (e) {
       if (this.__destroyed) return
-      console.error('删除失败', e)
-      wx.showToast({ title: '删除失败', icon: 'none' })
+      showError(e)
     }
   },
 

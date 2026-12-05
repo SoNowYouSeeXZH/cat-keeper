@@ -39,11 +39,14 @@ func (a *api) getStreetCat(c *gin.Context) error {
 
 // createStreetCat POST /api/v1/street-cats
 func (a *api) createStreetCat(c *gin.Context) error {
+	userID, err := userIDOf(c)
+	if err != nil {
+		return err
+	}
 	var input service.StreetCatInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		return apperr.Invalid("请求参数不正确")
 	}
-	userID := actorOf(c).UserID
 	cat, err := a.svc.StreetCats.Create(c.Request.Context(), userID, input)
 	if err != nil {
 		return err
@@ -54,6 +57,10 @@ func (a *api) createStreetCat(c *gin.Context) error {
 
 // updateStreetCat PUT /api/v1/street-cats/:id
 func (a *api) updateStreetCat(c *gin.Context) error {
+	userID, err := userIDOf(c)
+	if err != nil {
+		return err
+	}
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
 		return errInvalidStreetCatID
@@ -62,7 +69,6 @@ func (a *api) updateStreetCat(c *gin.Context) error {
 	if err := c.ShouldBindJSON(&input); err != nil {
 		return apperr.Invalid("请求参数不正确")
 	}
-	userID := actorOf(c).UserID
 	cat, err := a.svc.StreetCats.Update(c.Request.Context(), id, userID, input)
 	if err != nil {
 		return err
@@ -73,11 +79,14 @@ func (a *api) updateStreetCat(c *gin.Context) error {
 
 // deleteStreetCat DELETE /api/v1/street-cats/:id
 func (a *api) deleteStreetCat(c *gin.Context) error {
+	userID, err := userIDOf(c)
+	if err != nil {
+		return err
+	}
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
 		return errInvalidStreetCatID
 	}
-	userID := actorOf(c).UserID
 	if err := a.svc.StreetCats.Delete(c.Request.Context(), id, userID); err != nil {
 		return err
 	}

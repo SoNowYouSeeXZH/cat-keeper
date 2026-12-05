@@ -13,6 +13,8 @@ import (
 
 	"cat-keeper/server/internal/config"
 	"cat-keeper/server/internal/datex"
+	"cat-keeper/server/internal/model"
+	"cat-keeper/server/internal/repo"
 	"cat-keeper/server/internal/service"
 	"cat-keeper/server/internal/store"
 	"cat-keeper/server/internal/testdb"
@@ -365,5 +367,138 @@ func TestWXLogin(t *testing.T) {
 	anon.mustStatus(400, "POST", "/login", map[string]string{}, &body)
 	if body.Code != "INVALID_ARGUMENT" {
 		t.Fatalf("错误码 = %s，期望 INVALID_ARGUMENT", body.Code)
+	}
+}
+
+// TestStreetCatsRoutes 使用实际路由和真实 MySQL 验证街猫读写权限。
+func TestStreetCatsRoutes(t *testing.T) {
+	gdb := testdb.Open(t, "httpapi")
+	st := store.New(gdb)
+	cfg := config.Config{Env: config.EnvDev}
+	svc := service.New(st, service.Options{Log: discardLog})
+	router := NewRouter(Deps{Cfg: cfg, Log: discardLog, Svc: svc})
+	owner := &client{t: t, router: router, openid: "dev-street-owner"}
+	outsider := &client{t: t, router: router, openid: "dev-street-outsider"}
+	unregistered := &client{t: t, router: router, openid: "dev-street-unregistered"}
+	anonymous := &client{t: t, router: router}
+
+	var me meDTO
+	owner.mustStatus(200, "POST", "/session", nil, &me)
+	// 只创建用户行，不调用 Bootstrap；该用户从未加入家庭。
+	user := &model.User{OpenID: outsider.openid}
+	if err := st.CreateUser(context.Background(), user); err != nil {
+		t.Fatal(err)
+	}
+	outsider.mustStatus(401, "GET", "/pets", nil, nil)
+
+	input := map[string]any{
+		"nickname": "小橘", "location": "公园", "foundDate": "2026-12-05",
+		"description": "橘色短毛", "userId": user.ID, "user_id": user.ID,
+	}
+	var created service.StreetCatDTO
+	owner.mustStatus(201, "POST", "/street-cats", input, &created)
+	if created.ID == 0 || created.UserID != me.UserID || created.Nickname != "小橘" {
+		t.Fatalf("创建结果不对或记录者可被伪造：%+v", created)
+	}
+	path := fmt.Sprintf("/street-cats/%d", created.ID)
+	var stored repo.StreetCat
+	if err := gdb.First(&stored, created.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored.UserID != me.UserID {
+		t.Fatalf("数据库记录者 = %d，期望 %d", stored.UserID, me.UserID)
+	}
+
+	// 已注册无家庭用户和未注册身份都可以读取全局列表和详情。
+	for _, reader := range []*client{outsider, unregistered} {
+		var list service.StreetCatListResult
+		reader.mustStatus(200, "GET", "/street-cats", nil, &list)
+		if list.Total != 1 || len(list.Cats) != 1 || list.Cats[0].ID != created.ID {
+			t.Fatalf("全局列表不对：%+v", list)
+		}
+		var cat service.StreetCatDTO
+		reader.mustStatus(200, "GET", path, nil, &cat)
+		if cat.ID != created.ID || cat.UserID != me.UserID {
+			t.Fatalf("全局详情不对：%+v", cat)
+		}
+	}
+
+	// 缺少微信身份时连读取也不允许；未注册身份只能读，所有写方法均返回 401。
+	for _, tc := range []struct {
+		client *client
+		code   string
+	}{
+		{anonymous, "UNAUTHORIZED"},
+		{unregistered, "NOT_REGISTERED"},
+	} {
+		for _, method := range []string{"POST", "PUT", "DELETE"} {
+			target := path
+			if method == "POST" {
+				target = "/street-cats"
+			}
+			var body errorBody
+			tc.client.mustStatus(401, method, target, input, &body)
+			if body.Code != tc.code {
+				t.Fatalf("%s 错误码 = %s，期望 %s", method, body.Code, tc.code)
+			}
+		}
+	}
+	anonymous.mustStatus(401, "GET", "/street-cats", nil, nil)
+	anonymous.mustStatus(401, "GET", path, nil, nil)
+
+	// 其他已注册用户不能修改或删除，即使伪造请求体里的记录者。
+	input["userId"], input["user_id"] = me.UserID, me.UserID
+	input["nickname"] = "不应生效"
+	for _, method := range []string{"PUT", "DELETE"} {
+		var body errorBody
+		outsider.mustStatus(403, method, path, input, &body)
+		if body.Code != "STREET_CAT_FORBIDDEN" {
+			t.Fatalf("错误码 = %s，期望 STREET_CAT_FORBIDDEN", body.Code)
+		}
+	}
+	var unchanged service.StreetCatDTO
+	owner.mustStatus(200, "GET", path, nil, &unchanged)
+	if unchanged.Nickname != created.Nickname || unchanged.UserID != me.UserID {
+		t.Fatalf("越权请求改变了记录：%+v", unchanged)
+	}
+
+	input["nickname"] = "大橘"
+	var updated service.StreetCatDTO
+	owner.mustStatus(200, "PUT", path, input, &updated)
+	if updated.Nickname != "大橘" || updated.UserID != me.UserID {
+		t.Fatalf("本人更新失败：%+v", updated)
+	}
+	owner.mustStatus(204, "DELETE", path, nil, nil)
+	owner.mustStatus(404, "GET", path, nil, nil)
+
+	// 无家庭用户仍可完成自己的创建、更新、删除，且不会隐式建家庭。
+	var own service.StreetCatDTO
+	outsider.mustStatus(201, "POST", "/street-cats", input, &own)
+	if own.ID == 0 || own.UserID != user.ID {
+		t.Fatalf("无家庭用户创建失败：%+v", own)
+	}
+	ownPath := fmt.Sprintf("/street-cats/%d", own.ID)
+	owner.mustStatus(200, "GET", ownPath, nil, nil)
+	owner.mustStatus(403, "PUT", ownPath, input, nil)
+	owner.mustStatus(403, "DELETE", ownPath, nil, nil)
+	input["nickname"] = "小白"
+	outsider.mustStatus(200, "PUT", ownPath, input, &updated)
+	if updated.Nickname != "小白" || updated.UserID != user.ID {
+		t.Fatalf("无家庭用户更新失败：%+v", updated)
+	}
+	outsider.mustStatus(204, "DELETE", ownPath, nil, nil)
+	outsider.mustStatus(404, "GET", ownPath, nil, nil)
+	outsider.mustStatus(401, "GET", "/pets", nil, nil)
+
+	for table, want := range map[string]int64{
+		"users": 2, "households": 1, "household_members": 1, "street_cats": 0,
+	} {
+		var count int64
+		if err := gdb.Table(table).Count(&count).Error; err != nil {
+			t.Fatal(err)
+		}
+		if count != want {
+			t.Fatalf("%s 行数 = %d，期望 %d；街猫请求不应隐式注册或建家庭", table, count, want)
+		}
 	}
 }

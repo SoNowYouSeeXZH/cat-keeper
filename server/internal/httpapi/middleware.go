@@ -21,6 +21,7 @@ import (
 const (
 	ctxRequestID = "request_id"
 	ctxOpenID    = "openid"
+	ctxUserID    = "user_id"
 	ctxActor     = "actor"
 )
 
@@ -120,6 +121,45 @@ func Identity(env string, tokens TokenVerifier, log *slog.Logger) gin.HandlerFun
 		c.Set(ctxOpenID, openid)
 		c.Next()
 	}
+}
+
+// UserResolver 按 openid 查出已注册用户，不要求家庭成员身份。
+type UserResolver interface {
+	ResolveUserID(ctx context.Context, openid string) (uint64, error)
+}
+
+var errUserIdentity = apperr.Unauthorized("UNAUTHORIZED", "缺少有效用户身份")
+
+// RequireUser 在 Identity 之后使用，只要求用户已注册。
+func RequireUser(res UserResolver, log *slog.Logger) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		openid := c.GetString(ctxOpenID)
+		if openid == "" {
+			writeError(c, log, errUserIdentity)
+			return
+		}
+		userID, err := res.ResolveUserID(c.Request.Context(), openid)
+		if err != nil {
+			writeError(c, log, err)
+			return
+		}
+		if userID == 0 {
+			writeError(c, log, errUserIdentity)
+			return
+		}
+		c.Set(ctxUserID, userID)
+		c.Next()
+	}
+}
+
+// userIDOf 只读取 RequireUser 设置的非零用户 ID，缺失或类型不对时返回 401。
+func userIDOf(c *gin.Context) (uint64, error) {
+	value, _ := c.Get(ctxUserID)
+	userID, ok := value.(uint64)
+	if !ok || userID == 0 {
+		return 0, errUserIdentity
+	}
+	return userID, nil
 }
 
 // ActorResolver 按 openid 查出当前用户和家庭。由 service 层实现；测试时可以换成假的实现。

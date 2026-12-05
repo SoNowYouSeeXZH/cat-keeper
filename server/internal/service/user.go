@@ -45,6 +45,18 @@ type UserService struct {
 	tokens *token.Signer
 }
 
+// ResolveUserID 只查已注册用户，不要求家庭成员身份，也不创建用户或家庭。
+func (s *UserService) ResolveUserID(ctx context.Context, openid string) (uint64, error) {
+	user, err := s.st.UserByOpenID(ctx, openid)
+	if errors.Is(err, store.ErrNotFound) {
+		return 0, errNotRegistered
+	}
+	if err != nil {
+		return 0, fmt.Errorf("解析用户身份: %w", err)
+	}
+	return user.ID, nil
+}
+
 // ResolveActor 是每个请求都会走的身份解析：openid → 用户 + 家庭。
 // 它实现了 httpapi.ActorResolver 接口（Go 的接口是隐式实现的，方法签名对上就行，不用写 implements）。
 func (s *UserService) ResolveActor(ctx context.Context, openid string) (Actor, error) {

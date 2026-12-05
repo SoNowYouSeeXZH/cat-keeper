@@ -66,8 +66,27 @@ func (r *StreetCats) Create(ctx context.Context, cat *StreetCat) error {
 
 // Update 更新记录（只能更新自己的）
 func (r *StreetCats) Update(ctx context.Context, cat *StreetCat) error {
-	cat.UpdatedAt = time.Now()
-	return r.db.WithContext(ctx).Save(cat).Error
+	cat.UpdatedAt = r.db.NowFunc()
+	result := r.db.WithContext(ctx).Model(&StreetCat{}).
+		Where("id = ? AND user_id = ?", cat.ID, cat.UserID).
+		Updates(map[string]any{
+			"nickname":    cat.Nickname,
+			"location":    cat.Location,
+			"found_date":  cat.FoundDate,
+			"description": cat.Description,
+			"photo":       cat.Photo,
+			"updated_at":  cat.UpdatedAt,
+		})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected > 0 {
+		return nil
+	}
+	// MySQL 同值更新也可能返回 0；只查存在性，绝不回退到 INSERT。
+	return r.db.WithContext(ctx).Select("id").
+		Where("id = ? AND user_id = ?", cat.ID, cat.UserID).
+		Take(&StreetCat{}).Error
 }
 
 // Delete 删除记录（只能删除自己的）

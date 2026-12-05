@@ -140,6 +140,121 @@ func TestRequireMember(t *testing.T) {
 	})
 }
 
+type userResolverFunc func(context.Context, string) (uint64, error)
+
+func (f userResolverFunc) ResolveUserID(ctx context.Context, openid string) (uint64, error) {
+	return f(ctx, openid)
+}
+
+func TestRequireUser(t *testing.T) {
+	cases := []struct {
+		name       string
+		openid     string
+		userID     uint64
+		err        error
+		wantStatus int
+		wantCode   string
+	}{
+		{"已注册用户", "wx-1", 42, nil, 200, ""},
+		{"缺少身份", "", 42, nil, 401, "UNAUTHORIZED"},
+		{"未注册用户", "wx-1", 0, apperr.Unauthorized("NOT_REGISTERED", "请先登录"), 401, "NOT_REGISTERED"},
+		{"零用户ID", "wx-1", 0, nil, 401, "UNAUTHORIZED"},
+		{"查询失败", "wx-1", 0, errors.New("查询失败"), 500, "INTERNAL"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			called, reached := false, false
+			res := userResolverFunc(func(ctx context.Context, openid string) (uint64, error) {
+				called = true
+				if ctx == nil || openid != tc.openid {
+					t.Fatalf("身份解析参数不对：ctx=%v，openid=%q", ctx, openid)
+				}
+				return tc.userID, tc.err
+			})
+			r := gin.New()
+			r.Use(RequestLog(discardLog), Recovery(discardLog))
+			r.GET("/t", func(c *gin.Context) {
+				c.Set(ctxOpenID, tc.openid)
+			}, RequireUser(res, discardLog), wrap(discardLog, func(c *gin.Context) error {
+				reached = true
+				if _, ok := c.Get(ctxActor); ok {
+					t.Fatal("RequireUser 不应设置家庭 Actor")
+				}
+				id, err := userIDOf(c)
+				if err != nil {
+					return err
+				}
+				c.JSON(200, gin.H{"user_id": id})
+				return nil
+			}))
+			status, body := do(t, r, nil)
+			if status != tc.wantStatus {
+				t.Fatalf("状态码 %d，响应 %v", status, body)
+			}
+			if called != (tc.openid != "") || reached != (tc.wantStatus == 200) {
+				t.Fatalf("解析调用=%v，handler执行=%v", called, reached)
+			}
+			if tc.wantStatus == 200 && body["user_id"] != float64(tc.userID) {
+				t.Fatalf("用户 ID 不对：%v", body)
+			}
+			if tc.wantCode != "" && body["code"] != tc.wantCode {
+				t.Fatalf("错误码 = %v，期望 %s", body["code"], tc.wantCode)
+			}
+		})
+	}
+}
+
+func TestUserIDOf(t *testing.T) {
+	cases := []struct {
+		name       string
+		value      any
+		wantStatus int
+	}{
+		{"非零用户ID", uint64(42), 200},
+		{"上下文缺失", nil, 401},
+		{"零用户ID", uint64(0), 401},
+		{"类型不正确", "42", 401},
+		{"不接受int类型", 42, 401},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newTestEngine(func(c *gin.Context) {
+				// 即使存在家庭 Actor，也不能代替专用用户 ID。
+				c.Set(ctxActor, service.Actor{UserID: 99})
+				if tc.value != nil {
+					c.Set(ctxUserID, tc.value)
+				}
+			}, wrap(discardLog, func(c *gin.Context) error {
+				id, err := userIDOf(c)
+				if err == nil && id != 42 {
+					t.Fatalf("用户 ID = %d，期望 42", id)
+				}
+				return err
+			}))
+			status, body := do(t, r, nil)
+			if status != tc.wantStatus || (status == 401 && body["code"] != "UNAUTHORIZED") {
+				t.Fatalf("状态码 %d，响应 %v", status, body)
+			}
+		})
+	}
+}
+
+func TestStreetCatHandlersRequireUserID(t *testing.T) {
+	a := &api{log: discardLog}
+	for name, handler := range map[string]handlerFunc{
+		"create": a.createStreetCat,
+		"update": a.updateStreetCat,
+		"delete": a.deleteStreetCat,
+	} {
+		t.Run(name, func(t *testing.T) {
+			status, body := do(t, newTestEngine(wrap(discardLog, handler)), nil)
+			if status != 401 || body["code"] != "UNAUTHORIZED" {
+				t.Fatalf("缺少用户上下文应返回401，不应panic：状态码 %d，响应 %v", status, body)
+			}
+		})
+	}
+}
+
 func TestWriteError(t *testing.T) {
 	t.Run("业务错误按原样返回，包装过也能识别", func(t *testing.T) {
 		r := newTestEngine(wrap(discardLog, func(c *gin.Context) error {

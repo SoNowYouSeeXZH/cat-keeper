@@ -59,7 +59,7 @@ func NewRouter(d Deps) *gin.Engine {
 	v1 := r.Group("/api/v1", Identity(d.Cfg.Env, tokens, d.Log))
 	v1.POST("/session", w(h.session))
 
-	// 除了 /session，其余接口还要求「你已注册并且在某个家庭里」
+	// 家庭相关接口要求「你已注册并且在某个家庭里」
 	// 注意：小程序的 wx.request 和 callContainer 都不支持 PATCH 方法，所以修改类接口一律用 PUT
 	m := v1.Group("", RequireMember(d.Svc.Users, d.Log))
 	m.GET("/me", w(h.getMe))
@@ -104,12 +104,13 @@ func NewRouter(d Deps) *gin.Engine {
 	m.GET("/messages/unread", w(h.unreadMessages))
 	m.POST("/messages/read", w(h.readMessages))
 
-	// 街道上的猫（全局共享，只需要登录，不需要家庭成员身份）
+	// 街猫全局共享：读取只要求微信身份，写入要求已注册，不要求家庭成员身份。
 	v1.GET("/street-cats", w(h.listStreetCats))
 	v1.GET("/street-cats/:id", w(h.getStreetCat))
-	v1.POST("/street-cats", w(h.createStreetCat))
-	v1.PUT("/street-cats/:id", w(h.updateStreetCat))
-	v1.DELETE("/street-cats/:id", w(h.deleteStreetCat))
+	u := v1.Group("", RequireUser(d.Svc.Users, d.Log))
+	u.POST("/street-cats", w(h.createStreetCat))
+	u.PUT("/street-cats/:id", w(h.updateStreetCat))
+	u.DELETE("/street-cats/:id", w(h.deleteStreetCat))
 
 	return r
 }

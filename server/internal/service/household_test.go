@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cat-keeper/server/internal/model"
+	"cat-keeper/server/internal/store"
 )
 
 func TestInviteStatus(t *testing.T) {
@@ -61,6 +62,37 @@ func TestBootstrapConcurrent(t *testing.T) {
 	}
 	if !actors[0].IsOwner() {
 		t.Fatalf("新用户应该是自己家庭的主人：%+v", actors[0])
+	}
+}
+
+func TestResolveUserID(t *testing.T) {
+	env := newTestEnv(t)
+	st := store.New(env.db)
+	user := &model.User{OpenID: "registered-without-household"}
+	mustOK(t, st.CreateUser(env.ctx, user))
+	id, err := env.svc.Users.ResolveUserID(env.ctx, user.OpenID)
+	mustOK(t, err)
+	if id == 0 || id != user.ID {
+		t.Fatalf("用户 ID = %d，期望 %d", id, user.ID)
+	}
+	_, err = env.svc.Users.ResolveActor(env.ctx, user.OpenID)
+	wantCode(t, err, "NOT_REGISTERED")
+
+	id, err = env.svc.Users.ResolveUserID(env.ctx, "not-registered")
+	wantCode(t, err, "NOT_REGISTERED")
+	if id != 0 {
+		t.Fatalf("未注册用户 ID = %d，期望 0", id)
+	}
+	actor := env.login(t, "registered-with-household")
+	id, err = env.svc.Users.ResolveUserID(env.ctx, "registered-with-household")
+	mustOK(t, err)
+	if id != actor.UserID {
+		t.Fatalf("家庭成员用户 ID = %d，期望 %d", id, actor.UserID)
+	}
+	for table, want := range map[string]int64{"users": 2, "households": 1, "household_members": 1} {
+		if got := env.count(t, table, "1 = 1"); got != want {
+			t.Fatalf("%s 行数 = %d，期望 %d；身份解析不应隐式创建数据", table, got, want)
+		}
 	}
 }
 

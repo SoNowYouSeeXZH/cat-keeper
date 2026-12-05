@@ -106,6 +106,7 @@ function createPage(tab: Tab, apiOverrides: Record<string, unknown> = {}, street
     '../../utils/theme': { petTitleColor: () => '#000000', theme: {} },
     '../../utils/tips': { buildTips: () => [], dailyTipIndex: () => 0 },
     '../../utils/upload': { displayImages: async (images: string[]) => images },
+    '@/utils/upload': {},
     '../../utils/subscribe': {},
   }
   const source = readFileSync(resolve(srcDir, `pages/${tab}/index.ts`), 'utf8')

@@ -85,6 +85,8 @@
           class="form-row__input"
           placeholder="给它起个名字（选填）"
           value="{{form.nickname}}"
+          maxlength="50"
+          disabled="{{uploading}}"
           bindinput="__onNicknameInput"
         />
       </view>
@@ -94,12 +96,14 @@
           class="form-row__input"
           placeholder="在哪里发现的"
           value="{{form.location}}"
+          maxlength="200"
+          disabled="{{uploading}}"
           bindinput="__onLocationInput"
         />
       </view>
       <view class="form-row">
         <text class="form-row__label">日期</text>
-        <picker mode="date" value="{{form.date}}" bindchange="__onDateChange">
+        <picker mode="date" value="{{form.date}}" disabled="{{uploading}}" bindchange="__onDateChange">
           <view class="form-row__picker">{{form.date}}</view>
         </picker>
       </view>
@@ -112,6 +116,7 @@
         class="page-street-cats__textarea"
         placeholder="毛色、体型、性格等特征（选填）"
         value="{{form.description}}"
+        disabled="{{uploading}}"
         bindinput="__onDescInput"
         auto-height
         maxlength="500"

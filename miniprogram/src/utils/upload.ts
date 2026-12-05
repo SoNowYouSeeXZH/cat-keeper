@@ -30,12 +30,19 @@ function randomName(): string {
  * - 配置了云托管环境：传到云存储，返回 fileID（cloud:// 开头）。接口里只传 fileID 不传图片：callContainer 的请求体上限是 100KB，放不下图片。
  * - 没有云环境（本地开发模式）：传到自己的服务器（POST /files），返回能直接显示的地址（http://电脑的地址/files/...）。
  */
-export async function uploadImage(localPath: string, dir: 'records' | 'avatars'): Promise<string> {
+export async function uploadImage(
+  localPath: string,
+  dir: 'records' | 'avatars',
+  shouldContinue: () => boolean = () => true,
+): Promise<string> {
+  // 部分页面关闭后不再需要上传。压缩前后各检查一次，避免迟到的压缩结果产生孤立文件。
+  if (!shouldContinue()) throw new ApiError(0, 'UPLOAD_CANCELLED', '已取消上传')
   // 压缩失败多半是图片格式打不开：比如在电脑上选了 iPhone 拍的 HEIC 照片，开发者工具解不开它。
   // 换成说得清楚的提示，不然页面上只会显示笼统的「出错了，请稍后再试」
   const compressed = await wx.compressImage({ src: localPath, quality: 80 }).catch((): never => {
     throw new ApiError(0, 'IMAGE_UNSUPPORTED', '这张图片打不开，换一张 JPG 或 PNG 格式的照片试试')
   })
+  if (!shouldContinue()) throw new ApiError(0, 'UPLOAD_CANCELLED', '已取消上传')
   if (!config.envId) {
     const res = await upload<{ file_id: string }>('/files', compressed.tempFilePath, { kind: dir })
     return res.file_id
